@@ -313,7 +313,57 @@
     font-size: clamp(28px, 5.2vw, 52px);
     line-height: 1.22;
     color: #fffdf5;
+    user-select: none;
+    -webkit-user-select: none;
     text-shadow: 0 4px 28px rgba(173, 132, 255, 0.55), 0 0 12px rgba(240, 200, 105, 0.35);
+  }
+  /* 타이틀 제목 개별 글자 클릭·터치 발광 효과 (부드러운 호흡 곡선) */
+  .title-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .title-char {
+    position: relative;
+    display: inline-block;
+    transform-origin: center 62%;
+    will-change: transform, color, text-shadow;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  @keyframes titleCharGlow {
+    0% {
+      color: #fffdf5;
+      transform: translateY(0px) scale(1);
+      text-shadow:
+        0 4px 28px rgba(173, 132, 255, 0.55),
+        0 0 12px rgba(240, 200, 105, 0.35),
+        0 0 0px rgba(255, 255, 255, 0),
+        0 0 0px rgba(255, 232, 163, 0);
+      animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+    }
+    38% {
+      color: #fffef5;
+      transform: translateY(-5px) scale(1.24);
+      text-shadow:
+        0 0 72px rgba(173, 132, 255, 0.68),
+        0 0 48px rgba(240, 200, 105, 0.96),
+        0 0 12px rgba(255, 255, 255, 0.95),
+        0 0 26px rgba(255, 232, 163, 0.95);
+      animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+    }
+    100% {
+      color: #fffdf5;
+      transform: translateY(0px) scale(1);
+      text-shadow:
+        0 4px 28px rgba(173, 132, 255, 0.55),
+        0 0 12px rgba(240, 200, 105, 0.35),
+        0 0 0px rgba(255, 255, 255, 0),
+        0 0 0px rgba(255, 232, 163, 0);
+    }
+  }
+  .title-char.glowing {
+    z-index: 2;
+    animation: titleCharGlow 0.9s cubic-bezier(0.37, 0, 0.63, 1);
   }
   .title-sub {
     margin: 12px 0 24px;
@@ -1259,6 +1309,67 @@
     line-height: 1.45;
   }
 
+  /* 개발자 패널 스타일 */
+  .dev-section {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(92, 225, 184, 0.28);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .dev-section-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #5ce1b8;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .dev-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .dev-select,
+  .dev-input {
+    border: 1px solid rgba(240, 200, 105, 0.45);
+    border-radius: 9px;
+    background: rgba(14, 15, 36, 0.92);
+    color: #f6f3ff;
+    padding: 7px 10px;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    outline: none;
+  }
+  .dev-select {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .dev-input {
+    width: 78px;
+    text-align: center;
+  }
+  .dev-select:focus,
+  .dev-input:focus {
+    border-color: #5ce1b8;
+    box-shadow: 0 0 10px rgba(92, 225, 184, 0.28);
+  }
+  .dev-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .dev-status {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #d6d0f2;
+    margin-bottom: 10px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: rgba(92, 225, 184, 0.08);
+    border: 1px solid rgba(92, 225, 184, 0.24);
+  }
+
   @media (max-width: 720px) {
     #hud { padding: 8px 10px 0; gap: 6px; }
     .hud-group { max-width: 68%; }
@@ -1316,7 +1427,7 @@
     <div class="title-btns">
       <button id="btnStart" class="btn btn-gold" style="padding:11px 24px; font-size:15px;">새로 시작</button>
       <button id="btnContinue" class="btn btn-primary" style="display:none; padding:11px 22px; font-size:15px;">이어하기</button>
-      <button id="btnTitleChapters" class="btn" style="padding:11px 20px; font-size:14px;">챕터 선택</button>
+      <button id="btnTitleChapters" class="btn" style="display:none; padding:11px 20px; font-size:14px;">챕터 선택</button>
     </div>
     <div class="title-foot">Space / Enter / 클릭으로 진행 · ← 이전 대사 · Tab 상태창 · L 로그 · M 음소거</div>
   </div>
@@ -1343,8 +1454,9 @@
       <div class="hud-row">
         <button id="btnStatus" class="btn btn-sm">상태창</button>
         <button id="btnNotes" class="btn btn-sm">노트</button>
-        <button id="btnChapters" class="btn btn-sm">챕터</button>
+        <button id="btnChapters" class="btn btn-sm" style="display:none;">챕터</button>
         <button id="btnSound" class="btn btn-sm">소리 ON</button>
+        <button id="btnDev" class="btn btn-sm" style="display:none; border-color:rgba(92,225,184,0.72); color:#b7ffea;">DEV</button>
       </div>
     </div>
   </div>
@@ -1529,18 +1641,59 @@
     </div>
   </div>
 
-  <!-- 모달: 엔딩 -->
-  <div id="endingModal" class="modal-back">
+  <!-- 모달: 개발자 패널 (타이틀 글자 순서 '유사리법도마서의관'으로 해금) -->
+  <div id="devModal" class="modal-back" style="z-index:82;">
     <div class="modal-shell">
-      <div class="modal-card unfold-panel" style="text-align:center;">
-        <div class="title-eyebrow" style="display:inline-block; margin-bottom:10px;">PART 4 COMPLETE</div>
-        <h2 style="margin:0 0 8px; font-family:var(--serif); color:#ffe8a3; font-size:24px;">여백을 채우는 합창단 · 완결</h2>
-        <p id="endingDesc" style="font-family:var(--serif); font-size:14.5px; line-height:1.7; color:#eae4ff; margin:0 0 14px;"></p>
-        <div id="endingStats" class="sys-cell" style="text-align:left; margin-bottom:16px;"></div>
-        <div style="display:flex; justify-content:center; gap:9px; flex-wrap:wrap;">
-          <button id="btnEndNotes" class="btn">스프링 노트 보기</button>
-          <button id="btnEndChapters" class="btn btn-primary">챕터 선택</button>
-          <button id="btnEndReplay" class="btn btn-gold">제1장부터 다시 읽기</button>
+      <div class="modal-card unfold-panel">
+        <div class="modal-head">
+          <h2 style="color:#5ce1b8;">[DEV] 개발자 패널</h2>
+          <button class="btn btn-sm" id="closeDev">닫기</button>
+        </div>
+        <div id="devStatusLine" class="dev-status"></div>
+        <div class="dev-section">
+          <div class="dev-section-title">챕터 · 대사 이동</div>
+          <div class="dev-row">
+            <select id="devChapterSelect" class="dev-select" aria-label="이동할 챕터 선택"></select>
+            <input id="devBeatInput" class="dev-input" type="number" min="1" value="1" aria-label="대사 번호" />
+            <button id="btnDevJump" class="btn btn-gold btn-sm">이동</button>
+          </div>
+        </div>
+        <div class="dev-section">
+          <div class="dev-section-title">빠른 조작</div>
+          <div class="dev-grid">
+            <button id="btnDevSkip" class="btn btn-sm btn-primary">현재 구간 / 미니게임 스킵</button>
+            <button id="btnDevFillMp" class="btn btn-sm">MP 최대 회복</button>
+            <button id="btnDevLvUp" class="btn btn-sm">레벨 +1 (MP +10)</button>
+            <button id="btnDevUnlockAll" class="btn btn-sm">스킬 · 아이템 · 노트 해금</button>
+            <button id="btnDevToggleGender" class="btn btn-sm">성별 전환</button>
+            <button id="btnDevOpenChapters" class="btn btn-sm">챕터 목록 열기</button>
+          </div>
+        </div>
+        <div class="dev-section" style="border-color:rgba(224,82,106,0.34); margin-bottom:0;">
+          <div class="dev-section-title" style="color:#ff9ab0;">데이터 · 보안</div>
+          <div class="dev-row" style="justify-content:space-between;">
+            <button id="btnDevResetSave" class="btn btn-sm" style="border-color:rgba(224,82,106,0.65); color:#ffb5c4;">저장 데이터 삭제</button>
+            <button id="btnDevLock" class="btn btn-sm">개발자 모드 잠그기</button>
+          </div>
+        </div>
+      </div>
+      <span class="unfold-rail rail-l" aria-hidden="true"></span>
+      <span class="unfold-rail rail-r" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <!-- 모달: 제19장 클리어 엔딩 -->
+  <div id="endingModal" class="modal-back" style="z-index:88;">
+    <div class="modal-shell">
+      <div class="modal-card unfold-panel">
+        <div class="modal-head">
+          <h2>제4부 완결 · 여백을 채우는 합창단</h2>
+        </div>
+        <p id="endingDesc" style="font-family:var(--serif); font-size:15px; line-height:1.7; color:#f6f3ff; margin:0 0 14px;"></p>
+        <div id="endingStats" class="sys-cell" style="margin-bottom:16px;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnEndChapters" class="btn" style="display:none;">챕터 선택</button>
+          <button type="button" id="btnEndRestart" class="btn btn-gold">처음부터 다시</button>
         </div>
       </div>
       <span class="unfold-rail rail-l" aria-hidden="true"></span>
@@ -5374,12 +5527,17 @@
     audio.unlock(); audio.sfxUnfold();
     document.getElementById('notesModalTitle').textContent = G.playerName ? `${josa(G.playerName, '의')} 낡은 스프링 노트` : '낡은 스프링 노트';
     document.getElementById('notesBody').innerHTML = G.notes.length
-      ? G.notes.map((n, i) => `<div class="log-item"><strong>기록 ${i + 1}</strong>“${escapeHtml(n)}”</div>`).join('')
-      : '<div style="color:#b8b2d6; font-size:13.5px;">아직 수집된 노트 문장이 없습니다.</div>';
+      ? G.notes.map((n, i) => `<div class="log-item"><strong>기록 #${i + 1}</strong>${escapeHtml(n)}</div>`).join('')
+      : '<div style="color:#b8b2d6;">아직 기록된 문장이 없습니다.</div>';
     document.getElementById('notesModal').classList.add('show');
   }
 
+  // openChapters: 개발자 모드가 해금된 상태에서만 챕터 선택 모달을 열도록 제한
   function openChapters() {
+    if (!devUnlocked) {
+      toast('챕터 선택은 개발자 모드에서만 사용할 수 있습니다.');
+      return;
+    }
     walkKeys.clear(); dpadDirs.clear();
     audio.unlock(); audio.sfxUnfold();
     const list = document.getElementById('chapterList');
@@ -5418,6 +5576,136 @@
       <div style="font-size:12.5px; color:#cfc8f0; margin-top:6px;">수집한 노트 문장: ${G.notes.length}개 · 아이템: ${escapeHtml(G.items.join(', ') || '없음')}</div>
     `;
     document.getElementById('endingModal').classList.add('show');
+  }
+
+  /* =========================================================
+     10-1. 개발자 패널 (타이틀 글자 순서 '유사리법도마서의관' 해금)
+     ========================================================= */
+  const SECRET_TITLE_SEQ = ['유', '사', '리', '법', '도', '마', '서', '의', '관'];
+  let secretSeqIdx = 0;
+  let devUnlocked = false;
+  let devResetConfirmTimer = null;
+
+  // syncDevUI: 개발자 모드 상태에 따라 DEV 버튼과 모든 챕터 선택 버튼 노출을 동기화
+  function syncDevUI() {
+    const show = devUnlocked ? 'inline-flex' : 'none';
+    const btnDev = document.getElementById('btnDev');
+    const btnTitleChapters = document.getElementById('btnTitleChapters');
+    const btnChapters = document.getElementById('btnChapters');
+    const btnEndChapters = document.getElementById('btnEndChapters');
+    if (btnDev) btnDev.style.display = show;
+    if (btnTitleChapters) btnTitleChapters.style.display = show;
+    if (btnChapters) btnChapters.style.display = show;
+    if (btnEndChapters) btnEndChapters.style.display = show;
+    if (!devUnlocked) {
+      const cm = document.getElementById('chapterModal');
+      if (cm) cm.classList.remove('show');
+    }
+  }
+
+  function populateDevChapters() {
+    const sel = document.getElementById('devChapterSelect');
+    if (!sel || sel.options.length === CHAPTERS.length) return;
+    sel.innerHTML = '';
+    CHAPTERS.forEach((ch, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = ch.title;
+      sel.appendChild(opt);
+    });
+  }
+
+  function syncDevBeatRange() {
+    const sel = document.getElementById('devChapterSelect');
+    const inp = document.getElementById('devBeatInput');
+    if (!sel || !inp) return;
+    const chIdx = Math.max(0, Math.min(CHAPTERS.length - 1, Number(sel.value) || 0));
+    const maxBeat = Math.max(1, CHAPTERS[chIdx].beats.length);
+    inp.max = String(maxBeat);
+    const val = Number(inp.value) || 1;
+    inp.value = String(Math.max(1, Math.min(maxBeat, val)));
+  }
+
+  function refreshDevStatus() {
+    const el = document.getElementById('devStatusLine');
+    if (!el) return;
+    const active = walkState ? '2D 이동' : battleState ? '전투' : rhythmState ? '리듬' : timingState ? '타이밍' : waitingAction ? '선택/대기' : '대화';
+    const genderLabel = (G.gender || selectedGender) === 'female' ? '여자' : '남자';
+    const ch = CHAPTERS[G.chIdx || 0];
+    const chLen = ch ? ch.beats.length : 1;
+    el.textContent = `위치: 제${(G.chIdx || 0) + 1}장 (${(G.beatIdx || 0) + 1}/${chLen}) · 상태: ${active} · 이름: ${G.playerName || '(미입력)'} (${genderLabel}) · Lv.${G.lv} MP ${G.mp}/${G.maxMp}`;
+  }
+
+  function openDevPanel() {
+    if (!devUnlocked) return;
+    walkKeys.clear(); dpadDirs.clear();
+    audio.unlock(); audio.sfxUnfold();
+    populateDevChapters();
+    const sel = document.getElementById('devChapterSelect');
+    const inp = document.getElementById('devBeatInput');
+    if (sel) sel.value = String(Math.max(0, Math.min(CHAPTERS.length - 1, G.chIdx || 0)));
+    if (inp) inp.value = String((G.beatIdx || 0) + 1);
+    syncDevBeatRange();
+    refreshDevStatus();
+    document.getElementById('devModal').classList.add('show');
+  }
+
+  function skipCurrentInteraction() {
+    const titleHidden = document.getElementById('titleScreen').style.display === 'none';
+    if (!titleHidden) {
+      toast('게임을 시작한 뒤 사용할 수 있습니다.');
+      return;
+    }
+    document.getElementById('devModal').classList.remove('show');
+    if (walkState) {
+      stopWalkMode();
+      waitingAction = false;
+      showMission('');
+      nextBeat();
+    } else if (battleState) {
+      finishBattle();
+    } else if (rhythmState) {
+      finishRhythmGame();
+    } else if (timingState) {
+      finishTimingGame();
+    } else if (document.getElementById('actionOverlay').classList.contains('show')) {
+      document.getElementById('actionOverlay').classList.remove('show');
+      waitingAction = false;
+      showMission('');
+      nextBeat();
+    } else if (typing) {
+      finishTyping();
+    } else {
+      waitingAction = false;
+      nextBeat();
+    }
+    toast('현재 구간을 건너뛰었습니다.');
+  }
+
+  function unlockAllForDev() {
+    ensurePart3Base(G);
+    G.lv = Math.max(G.lv, 10);
+    G.maxMp = Math.max(G.maxMp, 95);
+    G.mp = G.maxMp;
+    G.title = '여백을 채우는 합창단';
+    ['각주(脚註) 고정', '기억의 밑줄 (패시브)', '전집 봉인 (임시 해방)', '선율 각주(旋律 脚註)', '현실 각주(現實 脚註)'].forEach(s => addUnique(G.skills, s));
+    ['여백의 잉크병 x1', '여백의 열쇠', '루멘의 합창 악보 (1/3)', '루멘의 합창 악보 (2/3)', '루멘의 합창 악보 (3/3)', '공명 튜너', '침묵의 파편 (현실)'].forEach(i => addUnique(G.items, i));
+    ensureJinhyukState(G, 6, 50, ['밑줄 강조', '핵심 요약 (패시브)', '밑줄 강조 ×2']);
+    CHAPTERS.forEach(ch => {
+      ch.beats.forEach(b => {
+        if (b.note) addUnique(G.notes, fmt(b.note));
+        if (b.action && Array.isArray(b.action.choices)) {
+          b.action.choices.forEach(c => {
+            if (c.note) addUnique(G.notes, fmt(c.note));
+          });
+        }
+      });
+    });
+    updateHUD();
+    saveGame();
+    refreshDevStatus();
+    audio.sfxLevelUp();
+    toast('스킬 · 아이템 · 노트 문장을 모두 해금했습니다.');
   }
 
   /* =========================================================
@@ -5499,81 +5787,215 @@
   document.getElementById('btnNotes').onclick = openNotes;
   document.getElementById('btnChapters').onclick = openChapters;
   document.getElementById('btnSound').onclick = () => { audio.toggleMute(); updateHUD(); };
+  document.getElementById('btnDev').onclick = openDevPanel;
 
   document.getElementById('closeStatus').onclick = () => document.getElementById('statusModal').classList.remove('show');
   document.getElementById('closeNotes').onclick = () => document.getElementById('notesModal').classList.remove('show');
   document.getElementById('closeChapters').onclick = () => document.getElementById('chapterModal').classList.remove('show');
   document.getElementById('closeLog').onclick = () => document.getElementById('logModal').classList.remove('show');
-  ['statusModal', 'notesModal', 'chapterModal', 'logModal'].forEach(id => {
+  document.getElementById('closeDev').onclick = () => document.getElementById('devModal').classList.remove('show');
+  ['statusModal', 'notesModal', 'chapterModal', 'logModal', 'devModal'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('click', e => {
       if (e.target === el) el.classList.remove('show');
     });
   });
 
-  document.getElementById('btnEndNotes').onclick = openNotes;
-  document.getElementById('btnEndChapters').onclick = () => { document.getElementById('endingModal').classList.remove('show'); openChapters(); };
-  document.getElementById('btnEndReplay').onclick = () => { G = freshState(G.playerName, G.gender); startChapter(0, 0); };
-
-  document.querySelectorAll('.rhythm-lane').forEach(el => {
-    el.addEventListener('pointerdown', e => { e.preventDefault(); hitLane(Number(el.dataset.lane)); });
+  // 개발자 패널 버튼 이벤트 바인딩
+  document.getElementById('devChapterSelect').addEventListener('change', () => {
+    document.getElementById('devBeatInput').value = '1';
+    syncDevBeatRange();
   });
-  document.getElementById('btnRhythmAssist').onclick = () => { startRhythmGame(); };
-  document.getElementById('btnRhythmClear').onclick = finishRhythmGame;
+  document.getElementById('btnDevJump').onclick = () => {
+    const chIdx = Math.max(0, Math.min(CHAPTERS.length - 1, Number(document.getElementById('devChapterSelect').value) || 0));
+    const maxBeat = Math.max(1, CHAPTERS[chIdx].beats.length);
+    const beatNum = Math.max(1, Math.min(maxBeat, Number(document.getElementById('devBeatInput').value) || 1));
+    if (!G.playerName) {
+      const s = loadSave();
+      const entered = document.getElementById('playerNameInput').value.trim();
+      G = freshState(entered || (s && s.playerName) || '테스터', selectedGender);
+    } else {
+      G.gender = selectedGender;
+    }
+    document.getElementById('devModal').classList.remove('show');
+    startChapter(chIdx, beatNum - 1);
+    toast(`제${chIdx + 1}장 ${beatNum}번 대사로 이동했습니다.`);
+  };
+  document.getElementById('btnDevSkip').onclick = skipCurrentInteraction;
+  document.getElementById('btnDevFillMp').onclick = () => {
+    G.mp = G.maxMp;
+    if (G.jinhyukLv > 0) G.jinhyukMp = G.jinhyukMaxMp;
+    updateHUD();
+    saveGame();
+    refreshDevStatus();
+    toast('MP를 최대치로 회복했습니다.');
+  };
+  document.getElementById('btnDevLvUp').onclick = () => {
+    G.lv += 1;
+    G.maxMp += 10;
+    G.mp = G.maxMp;
+    if (G.jinhyukLv > 0) {
+      G.jinhyukLv += 1;
+      G.jinhyukMaxMp += 10;
+      G.jinhyukMp = G.jinhyukMaxMp;
+    }
+    updateHUD();
+    saveGame();
+    refreshDevStatus();
+    audio.sfxLevelUp();
+    toast(`레벨 업! Lv.${G.lv} (MP ${G.maxMp})`);
+  };
+  document.getElementById('btnDevUnlockAll').onclick = unlockAllForDev;
+  document.getElementById('btnDevToggleGender').onclick = () => {
+    const nextGender = (G.gender || selectedGender) === 'female' ? 'male' : 'female';
+    G.gender = nextGender;
+    setSelectedGender(nextGender);
+    saveGame();
+    if (document.getElementById('titleScreen').style.display === 'none') {
+      const ch = CHAPTERS[G.chIdx];
+      const beat = ch && ch.beats[G.beatIdx];
+      if (beat) renderPortraitSVG(beat.s);
+    }
+    refreshDevStatus();
+    toast(`성별이 ${nextGender === 'female' ? '여자' : '남자'}로 전환되었습니다.`);
+  };
+  document.getElementById('btnDevOpenChapters').onclick = () => {
+    document.getElementById('devModal').classList.remove('show');
+    openChapters();
+  };
+  document.getElementById('btnDevResetSave').onclick = () => {
+    const btn = document.getElementById('btnDevResetSave');
+    if (btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1';
+      btn.textContent = '한 번 더 누르면 삭제';
+      clearTimeout(devResetConfirmTimer);
+      devResetConfirmTimer = setTimeout(() => {
+        btn.dataset.armed = '0';
+        btn.textContent = '저장 데이터 삭제';
+      }, 3500);
+      return;
+    }
+    clearTimeout(devResetConfirmTimer);
+    btn.dataset.armed = '0';
+    btn.textContent = '저장 데이터 삭제';
+    try { localStorage.removeItem(SAVE_KEY); } catch (err) {}
+    const contBtn = document.getElementById('btnContinue');
+    if (contBtn) contBtn.style.display = 'none';
+    toast('저장 데이터를 삭제했습니다.');
+  };
+  document.getElementById('btnDevLock').onclick = () => {
+    devUnlocked = false;
+    secretSeqIdx = 0;
+    syncDevUI();
+    document.getElementById('devModal').classList.remove('show');
+    toast('개발자 모드를 잠갔습니다.');
+  };
 
-  // 가로 타이밍 맞추기 미니게임 이벤트 바인딩
-  document.getElementById('timingTrack').addEventListener('pointerdown', e => {
-    e.preventDefault();
-    hitTimingBar();
+  // 엔딩 모달 버튼 이벤트 바인딩
+  const btnEndChapters = document.getElementById('btnEndChapters');
+  if (btnEndChapters) {
+    btnEndChapters.onclick = () => {
+      if (!devUnlocked) {
+        openChapters();
+        return;
+      }
+      document.getElementById('endingModal').classList.remove('show');
+      openChapters();
+    };
+  }
+  const btnEndRestart = document.getElementById('btnEndRestart');
+  if (btnEndRestart) {
+    btnEndRestart.onclick = () => {
+      document.getElementById('endingModal').classList.remove('show');
+      G = freshState(G.playerName || '주인공', G.gender || selectedGender);
+      startChapter(0, 0);
+    };
+  }
+
+  // 리듬 미니게임 레인 및 버튼 이벤트 바인딩
+  document.querySelectorAll('.rhythm-lane').forEach(lane => {
+    lane.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      hitLane(Number(lane.dataset.lane));
+    });
   });
-  document.getElementById('timingHitBtn').addEventListener('click', hitTimingBar);
-  document.getElementById('btnTimingReset').addEventListener('click', startTimingGame);
-  document.getElementById('btnTimingClear').addEventListener('click', finishTimingGame);
+  const btnRhythmAssist = document.getElementById('btnRhythmAssist');
+  if (btnRhythmAssist) btnRhythmAssist.onclick = () => { audio.unlock(); startRhythmGame(); };
+  const btnRhythmClear = document.getElementById('btnRhythmClear');
+  if (btnRhythmClear) btnRhythmClear.onclick = () => { audio.unlock(); finishRhythmGame(); };
 
+  // 제9장 타이밍 맞추기 트랙 및 버튼 이벤트 바인딩
+  const timingTrackEl = document.getElementById('timingTrack');
+  if (timingTrackEl) {
+    timingTrackEl.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      hitTimingBar();
+    });
+  }
+  const timingHitBtn = document.getElementById('timingHitBtn');
+  if (timingHitBtn) timingHitBtn.onclick = () => hitTimingBar();
+  const btnTimingReset = document.getElementById('btnTimingReset');
+  if (btnTimingReset) btnTimingReset.onclick = () => { audio.unlock(); startTimingGame(); };
+  const btnTimingClear = document.getElementById('btnTimingClear');
+  if (btnTimingClear) btnTimingClear.onclick = () => { audio.unlock(); finishTimingGame(); };
+
+  // 2D 탐색 캔버스 참조 및 포인터 좌표 -> 월드 좌표 이동 목표 설정
   const walkCanvasEl = document.getElementById('walkCanvas');
   function setWalkTargetFromPointer(e) {
-    if (!walkState || walkState.completed) return;
-    audio.unlock();
+    if (!walkState || walkState.completed || !walkCanvasEl) return;
     const rect = walkCanvasEl.getBoundingClientRect();
-    const scale = walkState.view.scale || 1;
-    const wx = (e.clientX - rect.left - walkState.view.ox) / scale;
-    const wy = (e.clientY - rect.top - walkState.view.oy) / scale;
+    const { ox, oy, scale } = walkState.view;
+    if (!scale) return;
+    const wx = (e.clientX - rect.left - ox) / scale;
+    const wy = (e.clientY - rect.top - oy) / scale;
     const d = walkState.door;
-    const clickedDoor = (wx >= d.x - d.w / 2 - 22 && wx <= d.x + d.w / 2 + 22 && wy >= d.y - d.h - 24 && wy <= d.y + 38);
+    const clickedDoor = (
+      wx >= d.x - d.w / 2 - 24 &&
+      wx <= d.x + d.w / 2 + 24 &&
+      wy >= d.y - d.h - 24 &&
+      wy <= d.y + 52
+    );
+    audio.unlock();
     if (clickedDoor) {
       if (walkState.nearDoor) {
         triggerWalkInteract();
-      } else {
-        const dest = { x: d.x, y: d.y + 18 };
-        // 장애물을 부드럽게 우회하는 웨이포인트 경로 설정
-        if (walkState.player.x < 400 && walkState.player.y > 300) {
-          walkState.waypoints = [{ x: 585, y: 380 }, dest];
-          walkState.target = { x: 400, y: 410 };
-        } else {
-          walkState.waypoints = [];
-          walkState.target = dest;
-        }
-        walkState.autoInteract = true;
+        return;
       }
-      return;
+      walkState.autoInteract = true;
+      walkState.waypoints = [];
+      // 장애물(책상/광산 수레 등)을 자연스럽게 돌아 문 앞으로 이동
+      if (walkState.player.x < 440 && walkState.player.y > 330) {
+        walkState.waypoints.push({ x: Math.max(walkState.player.x, 420), y: 406 });
+        walkState.waypoints.push({ x: 590, y: 348 });
+      }
+      walkState.target = walkState.waypoints.length > 0
+        ? walkState.waypoints.shift()
+        : { x: d.x, y: d.y + 18 };
+      if (walkState.waypoints.length > 0) {
+        walkState.waypoints.push({ x: d.x, y: d.y + 18 });
+      }
+    } else {
+      walkState.autoInteract = false;
+      walkState.waypoints = [];
+      walkState.target = {
+        x: Math.max(WALK_BOUNDS.minX, Math.min(WALK_BOUNDS.maxX, wx)),
+        y: Math.max(WALK_BOUNDS.minY, Math.min(WALK_BOUNDS.maxY, wy))
+      };
     }
-    walkState.autoInteract = false;
-    walkState.waypoints = [];
-    walkState.target = {
-      x: Math.max(WALK_BOUNDS.minX, Math.min(WALK_BOUNDS.maxX, wx)),
-      y: Math.max(WALK_BOUNDS.minY, Math.min(WALK_BOUNDS.maxY, wy))
-    };
   }
-  walkCanvasEl.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    if (!walkState) return;
-    walkState.pointerDown = true;
-    setWalkTargetFromPointer(e);
-  });
-  walkCanvasEl.addEventListener('pointermove', e => {
-    if (!walkState || !walkState.pointerDown) return;
-    setWalkTargetFromPointer(e);
-  });
+
+  if (walkCanvasEl) {
+    walkCanvasEl.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (!walkState) return;
+      walkState.pointerDown = true;
+      setWalkTargetFromPointer(e);
+    });
+    walkCanvasEl.addEventListener('pointermove', e => {
+      if (!walkState || !walkState.pointerDown) return;
+      setWalkTargetFromPointer(e);
+    });
+  }
   window.addEventListener('pointerup', () => {
     if (walkState) walkState.pointerDown = false;
     dpadDirs.clear();
@@ -5603,6 +6025,13 @@
     walkKeys.delete(e.code);
   });
   window.addEventListener('keydown', e => {
+    if (devUnlocked && (e.code === 'F9' || e.code === 'Backquote')) {
+      e.preventDefault();
+      const dm = document.getElementById('devModal');
+      if (dm && dm.classList.contains('show')) dm.classList.remove('show');
+      else openDevPanel();
+      return;
+    }
     const openModals = [...document.querySelectorAll('.modal-back.show')];
     if (openModals.length > 0) {
       if (e.code === 'Escape') {
@@ -5653,7 +6082,129 @@
     else if (e.code === 'KeyM') { audio.toggleMute(); updateHUD(); }
   });
 
+  // 타이틀 제목(.title-h1)의 각 글자를 분리해 클릭·터치 시 황금빛 발광 및 맑은 종소리 재생
+  function initTitleCharGlow() {
+    const titleEl = document.querySelector('.title-h1');
+    if (!titleEl || titleEl.dataset.charGlowReady === '1') return;
+    titleEl.dataset.charGlowReady = '1';
+
+    const chimeNotes = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5];
+    const sourceNodes = [...titleEl.childNodes];
+    const frag = document.createDocumentFragment();
+    let charIdx = 0;
+
+    // 기존 텍스트와 <br/> 줄바꿈을 유지하면서 단어 단위로 감싸 모바일 줄바꿈 깨짐 방지
+    sourceNodes.forEach(node => {
+      if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'BR') {
+        frag.appendChild(document.createElement('br'));
+        return;
+      }
+      if (node.nodeType !== Node.TEXT_NODE) {
+        frag.appendChild(node.cloneNode(true));
+        return;
+      }
+      const parts = String(node.textContent || '').split(/(\s+)/);
+      parts.forEach(part => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) {
+          frag.appendChild(document.createTextNode(part));
+          return;
+        }
+        const wordWrap = document.createElement('span');
+        wordWrap.className = 'title-word';
+        Array.from(part).forEach(ch => {
+          const span = document.createElement('span');
+          span.className = 'title-char';
+          span.textContent = ch;
+          const noteFreq = chimeNotes[charIdx % chimeNotes.length];
+          charIdx++;
+
+          span.addEventListener('click', () => {
+            try {
+              audio.unlock();
+              audio._tone(noteFreq, 0.36, 'sine', 0.045);
+              audio._tone(noteFreq * 1.5, 0.24, 'triangle', 0.018, 0.03);
+            } catch (err) {}
+
+            // 비밀 순서('유사리법도마서의관') 입력 시 개발자 패널 해금 및 즉시 오픈
+            if (ch === SECRET_TITLE_SEQ[secretSeqIdx]) {
+              secretSeqIdx++;
+              if (secretSeqIdx === SECRET_TITLE_SEQ.length) {
+                secretSeqIdx = 0;
+                devUnlocked = true;
+                syncDevUI();
+                audio.sfxLevelUp();
+                toast('비밀 순서 확인! 개발자 패널이 열렸습니다.');
+                openDevPanel();
+              }
+            } else {
+              secretSeqIdx = (ch === SECRET_TITLE_SEQ[0]) ? 1 : 0;
+            }
+
+            // 현재 크기·빛에서 끊김 없이 커졌다 작아지며 원래 상태로 자연스럽게 복귀
+            const baseShadow = '0 4px 28px rgba(173, 132, 255, 0.55), 0 0 12px rgba(240, 200, 105, 0.35), 0 0 0px rgba(255, 255, 255, 0), 0 0 0px rgba(255, 232, 163, 0)';
+            const peakShadow = '0 0 72px rgba(173, 132, 255, 0.68), 0 0 48px rgba(240, 200, 105, 0.96), 0 0 12px rgba(255, 255, 255, 0.95), 0 0 26px rgba(255, 232, 163, 0.95)';
+            if (typeof span.animate === 'function') {
+              try {
+                const cs = span._glowAnim ? getComputedStyle(span) : null;
+                const startTransform = (cs && cs.transform && cs.transform !== 'none') ? cs.transform : 'translateY(0px) scale(1)';
+                const startColor = (cs && cs.color) ? cs.color : '#fffdf5';
+                const startShadow = (cs && cs.textShadow && cs.textShadow !== 'none') ? cs.textShadow : baseShadow;
+                if (span._glowAnim) span._glowAnim.cancel();
+                span.style.zIndex = '2';
+                const anim = span.animate([
+                  { transform: startTransform, color: startColor, textShadow: startShadow, offset: 0, easing: 'cubic-bezier(0.37, 0, 0.63, 1)' },
+                  { transform: 'translateY(-5px) scale(1.24)', color: '#fffef5', textShadow: peakShadow, offset: 0.38, easing: 'cubic-bezier(0.37, 0, 0.63, 1)' },
+                  { transform: 'translateY(0px) scale(1)', color: '#fffdf5', textShadow: baseShadow, offset: 1 }
+                ], { duration: 900, fill: 'none' });
+                span._glowAnim = anim;
+                anim.onfinish = () => {
+                  if (span._glowAnim === anim) {
+                    span._glowAnim = null;
+                    span.style.zIndex = '';
+                  }
+                };
+                anim.oncancel = () => {
+                  if (span._glowAnim === anim) {
+                    span._glowAnim = null;
+                    span.style.zIndex = '';
+                  }
+                };
+                return;
+              } catch (err) {
+                span._glowAnim = null;
+                span.style.zIndex = '';
+              }
+            }
+
+            // Web Animations 미지원 환경 폴백: CSS 키프레임 애니메이션 종료 후 원래 상태로 복귀
+            if (span._glowTimer) {
+              clearTimeout(span._glowTimer);
+              span._glowTimer = null;
+            }
+            span.classList.remove('glowing');
+            void span.offsetWidth;
+            span.classList.add('glowing');
+            span._glowTimer = setTimeout(() => {
+              span.classList.remove('glowing');
+              span._glowTimer = null;
+            }, 900);
+          });
+
+          wordWrap.appendChild(span);
+        });
+        frag.appendChild(wordWrap);
+      });
+    });
+
+    titleEl.textContent = '';
+    titleEl.appendChild(frag);
+  }
+
+  // init: 초기 로드 시 개발자 모드 전용 UI 상태를 먼저 반영
   function init() {
+    syncDevUI();
+    initTitleCharGlow();
     renderSceneSVG('archive', null);
     const saved = loadSave();
     if (saved && saved.playerName) {
