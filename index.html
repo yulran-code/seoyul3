@@ -724,6 +724,161 @@
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
   }
 
+  /* 제9장 가로 직사각형 왕복 막대 타이밍 맞추기 UI */
+  #timingOverlay {
+    position: absolute;
+    left: 50%;
+    bottom: 205px;
+    transform: translateX(-50%);
+    width: min(640px, calc(100% - 24px));
+    z-index: 28;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  #timingOverlay.show { display: flex; }
+  .timing-box {
+    width: 100%;
+    background: rgba(12, 14, 34, 0.94);
+    border: 1.5px solid #f0c869;
+    border-radius: 14px;
+    padding: 13px 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  }
+  .timing-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffe8a3;
+    margin-bottom: 6px;
+  }
+  .timing-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .timing-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(240, 200, 105, 0.55);
+    background: rgba(255, 255, 255, 0.08);
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  }
+  .timing-dot.filled {
+    background: #4ade80;
+    border-color: #dcfce7;
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.85);
+    transform: scale(1.15);
+  }
+  #timingFeedback {
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    min-height: 21px;
+    text-align: center;
+    color: #e4f2ff;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  }
+  .timing-track {
+    position: relative;
+    width: 100%;
+    height: 52px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #0b0d1f 0%, #191d3b 50%, #0b0d1f 100%);
+    border: 1.5px solid rgba(240, 200, 105, 0.55);
+    box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  /* 직사각형 레일 위 눈금선 */
+  .timing-track::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 1px,
+      transparent 1px,
+      transparent 8.333%
+    );
+    pointer-events: none;
+  }
+  .timing-track.hit-perfect {
+    border-color: #ffe8a3;
+    box-shadow: inset 0 0 18px rgba(255, 232, 163, 0.45), 0 0 20px rgba(255, 232, 163, 0.65);
+  }
+  .timing-track.hit-good {
+    border-color: #4ade80;
+    box-shadow: inset 0 0 18px rgba(74, 222, 128, 0.45), 0 0 18px rgba(74, 222, 128, 0.55);
+  }
+  .timing-track.hit-miss {
+    border-color: #ff6b8b;
+    box-shadow: inset 0 0 16px rgba(224, 82, 106, 0.42), 0 0 14px rgba(224, 82, 106, 0.5);
+    animation: shake 0.28s ease;
+  }
+  /* 목표 초록색 구간 */
+  .timing-zone {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, rgba(74, 222, 128, 0.52), rgba(34, 197, 94, 0.88), rgba(22, 163, 74, 0.58));
+    border: 1.5px solid #86efac;
+    box-shadow: 0 0 14px rgba(74, 222, 128, 0.55);
+    pointer-events: none;
+  }
+  /* 초록색 구간 중앙 PERFECT 기준선 */
+  .timing-zone::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: 0 0 6px #ffffff;
+  }
+  /* 왕복하는 세로 막대 */
+  .timing-bar {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    left: 1.5%;
+    width: 10px;
+    transform: translateX(-50%);
+    border-radius: 5px;
+    background: linear-gradient(180deg, #ffffff 0%, #ffe8a3 48%, #f0c869 100%);
+    border: 1px solid #fffdf5;
+    box-shadow: 0 0 14px rgba(255, 232, 163, 0.95), 0 0 5px #ffffff;
+    pointer-events: none;
+    will-change: left;
+  }
+  .timing-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 11px;
+  }
+  #timingHitBtn {
+    padding: 10px 20px;
+    font-size: 13.5px;
+    touch-action: manipulation;
+  }
+
   /* 하단 고정 비주얼 노벨 대화창 */
   #vnDock {
     position: absolute;
@@ -1120,6 +1275,9 @@
     #actionOverlay { bottom: 185px; }
     #battleOverlay { bottom: 185px; }
     #rhythmOverlay { bottom: 182px; }
+    #timingOverlay { bottom: 182px; width: calc(100% - 20px); }
+    .timing-box { padding: 11px 12px; }
+    .timing-track { height: 46px; }
     #walkOverlay { bottom: 84px; }
     #walkHintPill { top: 82px; font-size: 11px; }
     .dpad { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(2, 40px); gap: 5px; }
@@ -1257,6 +1415,31 @@
       <div style="display:flex; justify-content:center; gap:8px; margin-top:8px;">
         <button id="btnRhythmAssist" class="btn btn-sm">리듬 다시 시작</button>
         <button id="btnRhythmClear" class="btn btn-sm btn-gold" style="display:none;">공명 완료하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 가로 직사각형 왕복 막대 타이밍 맞추기 오버레이 (제9장) -->
+  <div id="timingOverlay">
+    <div class="timing-box">
+      <div class="timing-head">
+        <span>진자 동조 — 초록 구간 타이밍</span>
+        <span class="timing-dots" aria-label="고정 성공 횟수">
+          <span id="timingCountText">0 / 3</span>
+          <span class="timing-dot"></span>
+          <span class="timing-dot"></span>
+          <span class="timing-dot"></span>
+        </span>
+      </div>
+      <div id="timingFeedback">막대가 초록색 구간을 지날 때 멈추세요!</div>
+      <div class="timing-track" id="timingTrack" role="button" tabindex="0" aria-label="타이밍 맞추기 바">
+        <div class="timing-zone" id="timingZone"></div>
+        <div class="timing-bar" id="timingBar"></div>
+      </div>
+      <div class="timing-actions">
+        <button type="button" id="timingHitBtn" class="btn btn-gold">타이밍 맞추기 (Space / 클릭)</button>
+        <button type="button" id="btnTimingReset" class="btn btn-sm">다시 시작</button>
+        <button type="button" id="btnTimingClear" class="btn btn-sm btn-gold" style="display:none;">다음으로</button>
       </div>
     </div>
   </div>
@@ -1911,7 +2094,7 @@
     },
     {
       title: '제9장 · 선율이 된 각주',
-      sub: '오선지 리듬 전투 · 합창 악보 회수',
+      sub: '오선지 리듬 전투 · 진자 타이밍 · 합창 악보 회수',
       scene: 'mine',
       boss: 'boss3',
       bgm: 'battle',
@@ -1920,6 +2103,8 @@
         { s: 'PROTAG', t: '‘쿵, 짝, 쿵—작은 참새가 젖은 깃털을 털고. 쿵, 짝, 쿵—다시 날아올랐다.’' },
         { s: 'SYSTEM', sys: true, sfx: 'chime', t: '[스킬 파생] [각주 고정] → [선율 각주(旋律 脚註)] 개방!\n- 오선지 리듬에 맞춰 공명을 100%까지 채우세요.' },
         { s: '나레이션', t: '루나의 화음과 카이의 스타카토가 겹쳐진다. 박자에 맞춰 레인을 눌러 침묵의 메트로놈을 정화하자!', rhythm: true },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[최종 동조] 침묵의 메트로놈 진자 고정\n- 가로 직사각형 안을 왕복하는 막대를 초록색 구간에 맞춰 3회 고정하세요.' },
+        { s: '나레이션', t: '마지막 진자가 좌우로 흔들린다. 막대가 초록색 구간을 지나는 순간 정확히 멈춰 세우자!', timing: true },
         { s: 'SYSTEM', sys: true, boss: null, bgm: 'archive', sfx: 'levelup', t: '[보상 획득]\n- [루멘의 합창 악보 (1/3)]\n- [공명 튜너] (장신구: 불협화음 감지 및 MP 회복 +15%)', apply: (g) => { addUnique(g.skills, '선율 각주(旋律 脚註)'); addUnique(g.items, '루멘의 합창 악보 (1/3)'); addUnique(g.items, '공명 튜너'); } },
         { s: '나레이션', t: '세 사람의 호흡이 하나의 멜로디로 맞물리자, 침묵의 메트로놈이 맑은 종소리를 남기며 은빛 악보 조각들로 부서져 내렸다.' }
       ]
@@ -2737,7 +2922,8 @@
     'PROTAG': '친구.png',
     '진혁': '친구.png',
     '카이': '카이.png',
-    '선생님': '선생님.png'
+    '선생님': '선생님.png',
+    '마르코': '이장.png'
   };
   /* 로드에 실패한 이미지 경로를 기억해 불필요한 재요청과 깜빡임을 방지 */
   const failedPortraitSrcs = new Set();
@@ -3068,6 +3254,7 @@
   let waitingAction = false;
   let battleState = null;
   let rhythmState = null;
+  let timingState = null;
   let walkState = null;
   const walkKeys = new Set();
   const dpadDirs = new Set();
@@ -3095,6 +3282,7 @@
     audio.unlock();
     stopWalkMode();
     stopRhythmGame();
+    stopTimingGame();
     document.getElementById('battleOverlay').classList.remove('show');
     document.getElementById('actionOverlay').classList.remove('show');
     document.getElementById('titleScreen').style.display = 'none';
@@ -3114,6 +3302,7 @@
     clearTimeout(autoTimer);
     stopWalkMode();
     stopRhythmGame();
+    stopTimingGame();
     document.getElementById('battleOverlay').classList.remove('show');
     document.getElementById('actionOverlay').classList.remove('show');
     waitingAction = false;
@@ -3246,6 +3435,12 @@
       return;
     }
 
+    if (beat.timing) {
+      waitingAction = true;
+      startTimingGame();
+      return;
+    }
+
     if (beat.ending) {
       waitingAction = true;
       openEnding();
@@ -3261,7 +3456,7 @@
 
   function nextBeat() {
     audio.unlock();
-    if (walkState || rhythmState || battleState) return;
+    if (walkState || rhythmState || timingState || battleState) return;
     if (typing) { finishTyping(); return; }
     if (waitingAction) return;
 
@@ -3278,6 +3473,7 @@
   function prevBeat() {
     if (walkState) { stopWalkMode(); waitingAction = false; }
     if (rhythmState) { stopRhythmGame(); waitingAction = false; }
+    if (timingState) { stopTimingGame(); waitingAction = false; }
     if (battleState) { battleState = null; document.getElementById('battleOverlay').classList.remove('show'); waitingAction = false; }
     if (waitingAction) return;
     if (G.beatIdx > 0) { G.beatIdx--; renderBeat(); }
@@ -4312,6 +4508,207 @@
   }
 
   /* =========================================================
+     9-1. 가로 직사각형 왕복 막대 타이밍 맞추기 (제9장 진자 고정)
+     ========================================================= */
+  const TIMING_ROUNDS = [
+    { width: 24, speed: 78 },
+    { width: 18, speed: 106 },
+    { width: 13, speed: 134 }
+  ];
+
+  // 진행 중인 애니메이션 루프와 대기 타이머를 정리하고 오버레이를 숨김
+  function stopTimingGame() {
+    if (timingState) {
+      if (timingState.rafId) cancelAnimationFrame(timingState.rafId);
+      if (timingState.pauseTimer) clearTimeout(timingState.pauseTimer);
+      if (timingState.clearTimer) clearTimeout(timingState.clearTimer);
+    }
+    timingState = null;
+    const ov = document.getElementById('timingOverlay');
+    if (ov) ov.classList.remove('show');
+    const track = document.getElementById('timingTrack');
+    if (track) track.classList.remove('hit-perfect', 'hit-good', 'hit-miss');
+  }
+
+  // 현재 라운드에 맞게 초록색 구간 위치·폭·속도를 배치
+  function setupTimingRound(ts) {
+    const cfg = TIMING_ROUNDS[Math.min(ts.hits, TIMING_ROUNDS.length - 1)];
+    const margin = 12;
+    const minCenter = margin + cfg.width * 0.5;
+    const maxCenter = 100 - margin - cfg.width * 0.5;
+    let center = minCenter + Math.random() * Math.max(1, maxCenter - minCenter);
+    // 이전 라운드와 너무 비슷한 위치에 연속 생성되지 않도록 한 번 더 추첨
+    if (ts.lastCenter !== null && Math.abs(center - ts.lastCenter) < 16) {
+      center = center < 50 ? Math.min(maxCenter, center + 28) : Math.max(minCenter, center - 28);
+    }
+    ts.lastCenter = center;
+    ts.zoneWidth = cfg.width;
+    ts.zoneStart = center - cfg.width * 0.5;
+    ts.zoneEnd = center + cfg.width * 0.5;
+    ts.speed = cfg.speed;
+    ts.pos = ts.hits % 2 === 0 ? 1.5 : 98.5;
+    ts.dir = ts.hits % 2 === 0 ? 1 : -1;
+
+    const zoneEl = document.getElementById('timingZone');
+    const barEl = document.getElementById('timingBar');
+    if (zoneEl) {
+      zoneEl.style.left = `${ts.zoneStart}%`;
+      zoneEl.style.width = `${ts.zoneWidth}%`;
+    }
+    if (barEl) barEl.style.left = `${ts.pos}%`;
+  }
+
+  function updateTimingUI(ts) {
+    const countEl = document.getElementById('timingCountText');
+    if (countEl) countEl.textContent = `${ts.hits} / ${ts.targetHits}`;
+    document.querySelectorAll('#timingOverlay .timing-dot').forEach((dot, idx) => {
+      dot.classList.toggle('filled', idx < ts.hits);
+    });
+  }
+
+  function setTimingFeedback(text, color) {
+    const el = document.getElementById('timingFeedback');
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = color;
+  }
+
+  function flashTimingTrack(cls) {
+    const track = document.getElementById('timingTrack');
+    if (!track) return;
+    track.classList.remove('hit-perfect', 'hit-good', 'hit-miss');
+    void track.offsetWidth;
+    track.classList.add(cls);
+  }
+
+  function startTimingGame() {
+    stopTimingGame();
+    const ts = {
+      hits: 0,
+      targetHits: TIMING_ROUNDS.length,
+      pos: 1.5,
+      dir: 1,
+      speed: TIMING_ROUNDS[0].speed,
+      zoneStart: 38,
+      zoneEnd: 62,
+      zoneWidth: 24,
+      lastCenter: null,
+      paused: false,
+      done: false,
+      lastTime: performance.now(),
+      rafId: null,
+      pauseTimer: null,
+      clearTimer: null
+    };
+    timingState = ts;
+
+    document.getElementById('timingOverlay').classList.add('show');
+    document.getElementById('btnTimingClear').style.display = 'none';
+    document.getElementById('timingHitBtn').disabled = false;
+    showMission('가로 막대가 초록색 구간을 지날 때 3회 맞추세요');
+    setTimingFeedback('막대가 초록색 구간에 들어올 때 누르세요!', '#e4f2ff');
+    setupTimingRound(ts);
+    updateTimingUI(ts);
+
+    const barEl = document.getElementById('timingBar');
+    const tick = (now) => {
+      if (timingState !== ts) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - ts.lastTime) / 1000));
+      ts.lastTime = now;
+      if (!ts.paused && !ts.done) {
+        ts.pos += ts.dir * ts.speed * dt;
+        if (ts.pos >= 98.5) {
+          ts.pos = 98.5;
+          ts.dir = -1;
+        } else if (ts.pos <= 1.5) {
+          ts.pos = 1.5;
+          ts.dir = 1;
+        }
+        if (barEl) barEl.style.left = `${ts.pos}%`;
+      }
+      ts.rafId = requestAnimationFrame(tick);
+    };
+    ts.rafId = requestAnimationFrame(tick);
+  }
+
+  function hitTimingBar() {
+    const ts = timingState;
+    if (!ts || ts.done || ts.paused) return;
+    audio.unlock();
+
+    const zoneCenter = ts.zoneStart + ts.zoneWidth * 0.5;
+    const dist = Math.abs(ts.pos - zoneCenter);
+    const perfectHalf = Math.max(2.2, ts.zoneWidth * 0.22);
+    // 막대 두께를 고려해 초록색 경계에 살짝 걸친 입력도 관대하게 인정
+    const inGreen = ts.pos >= ts.zoneStart - 1.2 && ts.pos <= ts.zoneEnd + 1.2;
+
+    if (inGreen) {
+      const isPerfect = dist <= perfectHalf;
+      ts.hits++;
+      ts.paused = true;
+      document.getElementById('timingHitBtn').disabled = true;
+      updateTimingUI(ts);
+
+      if (isPerfect) {
+        setTimingFeedback(`PERFECT! 진자 고정 (${ts.hits}/${ts.targetHits})`, '#ffe8a3');
+        flashTimingTrack('hit-perfect');
+        audio.sfxHit('PERFECT');
+      } else {
+        setTimingFeedback(`GOOD! 진자 고정 (${ts.hits}/${ts.targetHits})`, '#5ce1b8');
+        flashTimingTrack('hit-good');
+        audio.sfxHit('GOOD');
+      }
+
+      if (ts.hits >= ts.targetHits) {
+        ts.done = true;
+        document.getElementById('btnTimingClear').style.display = 'inline-flex';
+        setTimingFeedback('진자 동조 완료! 불협화음이 멈췄습니다.', '#5ce1b8');
+        audio.sfxChime();
+        ts.clearTimer = setTimeout(() => {
+          if (timingState === ts && ts.done) finishTimingGame();
+        }, 720);
+        return;
+      }
+
+      ts.pauseTimer = setTimeout(() => {
+        if (timingState !== ts || ts.done) return;
+        const track = document.getElementById('timingTrack');
+        if (track) track.classList.remove('hit-perfect', 'hit-good', 'hit-miss');
+        setupTimingRound(ts);
+        ts.paused = false;
+        ts.lastTime = performance.now();
+        document.getElementById('timingHitBtn').disabled = false;
+        setTimingFeedback(`다음 구간 (${ts.hits + 1}/${ts.targetHits}) — 속도가 빨라집니다!`, '#e4f2ff');
+      }, 420);
+    } else {
+      ts.paused = true;
+      document.getElementById('timingHitBtn').disabled = true;
+      setTimingFeedback('MISS! 다시 초록색 구간을 노리세요.', '#ff8aa1');
+      flashTimingTrack('hit-miss');
+      triggerShake();
+      audio.sfxHit('MISS');
+
+      ts.pauseTimer = setTimeout(() => {
+        if (timingState !== ts || ts.done) return;
+        const track = document.getElementById('timingTrack');
+        if (track) track.classList.remove('hit-perfect', 'hit-good', 'hit-miss');
+        ts.paused = false;
+        ts.lastTime = performance.now();
+        document.getElementById('timingHitBtn').disabled = false;
+        setTimingFeedback(`진행도 유지 (${ts.hits}/${ts.targetHits}) — 다시 시도!`, '#e4f2ff');
+      }, 460);
+    }
+  }
+
+  function finishTimingGame() {
+    stopTimingGame();
+    waitingAction = false;
+    showMission('');
+    audio.sfxChime();
+    nextBeat();
+  }
+
+  /* =========================================================
      10. 모달 (상태창 · 스프링 노트 · 챕터 · 로그 · 엔딩)
      ========================================================= */
   function openStatus() {
@@ -4483,6 +4880,15 @@
   document.getElementById('btnRhythmAssist').onclick = () => { startRhythmGame(); };
   document.getElementById('btnRhythmClear').onclick = finishRhythmGame;
 
+  // 가로 타이밍 맞추기 미니게임 이벤트 바인딩
+  document.getElementById('timingTrack').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    hitTimingBar();
+  });
+  document.getElementById('timingHitBtn').addEventListener('click', hitTimingBar);
+  document.getElementById('btnTimingReset').addEventListener('click', startTimingGame);
+  document.getElementById('btnTimingClear').addEventListener('click', finishTimingGame);
+
   const walkCanvasEl = document.getElementById('walkCanvas');
   function setWalkTargetFromPointer(e) {
     if (!walkState || walkState.completed) return;
@@ -4569,6 +4975,17 @@
       if (e.code === 'KeyD' || e.code === 'Digit1') { e.preventDefault(); if (!e.repeat) hitLane(0); return; }
       if (e.code === 'KeyF' || e.code === 'Digit2' || e.code === 'Space') { e.preventDefault(); if (!e.repeat) hitLane(1); return; }
       if (e.code === 'KeyJ' || e.code === 'Digit3') { e.preventDefault(); if (!e.repeat) hitLane(2); return; }
+    }
+    if (timingState && !timingState.done) {
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyF' || e.code === 'Digit2') {
+        e.preventDefault();
+        if (!e.repeat) hitTimingBar();
+        return;
+      }
+      if (e.code === 'Tab') { e.preventDefault(); openStatus(); return; }
+      if (e.code === 'KeyL') { openLog(); return; }
+      if (e.code === 'KeyM') { audio.toggleMute(); updateHUD(); return; }
+      return;
     }
     if (walkState) {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
