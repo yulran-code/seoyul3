@@ -138,6 +138,12 @@
     0%, 100% { opacity: 0.65; transform: scale(0.98); }
     50% { opacity: 0.96; transform: scale(1.03); }
   }
+  @keyframes dropSlide {
+    0% { transform: translateY(0px); opacity: 0; }
+    12% { opacity: 0.88; }
+    72% { transform: translateY(84px); opacity: 0.92; }
+    100% { transform: translateY(156px); opacity: 0; }
+  }
   .float-a { animation: floatSlow 6s ease-in-out infinite; }
   .float-b { animation: floatSlow 8.2s ease-in-out -2s infinite; }
   .float-c { animation: floatSlow 7.1s ease-in-out -4s infinite; }
@@ -150,6 +156,7 @@
   .light-sweep { animation: lightSweep 5.4s ease-in-out infinite; }
   .petal-drift { animation: petalDrift 6.5s ease-in-out infinite; }
   .aura-breath { transform-box: fill-box; transform-origin: center; animation: auraBreath 3.6s ease-in-out infinite; }
+  .drop-slide { animation: dropSlide 4.6s cubic-bezier(0.55, 0.06, 0.68, 0.19) infinite; }
 
   /* 밝은 루멘 테마 */
   body.theme-lumen {
@@ -1397,6 +1404,7 @@
       .replace(/\{N야\}/g, () => josa(n, '아'))
       .replace(/\{N랑\}/g, () => josa(n, '랑'))
       .replace(/\{N로\}/g, () => josa(n, '으로'))
+      .replace(/\{N도\}/g, () => `${n}도`)
       .replace(/\{N의\}/g, () => josa(n, '의'))
       .replace(/\{N\}/g, n)
       .replace(/\{name\}/g, n);
@@ -1607,62 +1615,63 @@
       if (this.muted || !this.ctx) return;
 
       const patterns = {
-        classroom: { ms: 720, type: 'sine', vol: 0.028, rain: true, notes: [261.6, 329.6, 392.0, 493.9, 329.6, 293.7, 349.2, 440.0] },
-        library:   { ms: 840, type: 'triangle', vol: 0.024, rain: true, notes: [220.0, 261.6, 329.6, 293.7, 196.0, 246.9, 329.6, 261.6] },
-        archive:   { ms: 620, type: 'sine', vol: 0.03, rain: false, notes: [329.6, 392.0, 493.9, 659.3, 587.3, 493.9, 392.0, 440.0] },
+        classroom:       { ms: 720, type: 'sine', vol: 0.028, rain: true, notes: [261.6, 329.6, 392.0, 493.9, 329.6, 293.7, 349.2, 440.0] },
+        classroom_clear: { ms: 680, type: 'sine', vol: 0.026, rain: false, notes: [329.6, 392.0, 493.9, 587.3, 493.9, 440.0, 392.0, 493.9] },
+        library:         { ms: 840, type: 'triangle', vol: 0.024, rain: true, notes: [220.0, 261.6, 329.6, 293.7, 196.0, 246.9, 329.6, 261.6] },
         battle:    { ms: 320, type: 'sawtooth', vol: 0.014, rain: false, notes: [146.8, 174.6, 220.0, 174.6, 130.8, 164.8, 220.0, 196.0] },
         lumen:     { ms: 520, type: 'triangle', vol: 0.028, rain: false, notes: [523.3, 659.3, 784.0, 659.3, 587.3, 740.0, 880.0, 784.0] },
-        mine:      { ms: 680, type: 'triangle', vol: 0.02, rain: false, notes: [196.0, 0, 233.1, 0, 185.0, 220.0, 0, 174.6] },
-        sunset:    { ms: 580, type: 'sine', vol: 0.03, rain: false, notes: [392.0, 493.9, 587.3, 784.0, 659.3, 587.3, 493.9, 523.3] }
+        archive:   { ms: 760, type: 'sine', vol: 0.026, rain: false, notes: [261.6, 329.6, 392.0, 523.3, 493.9, 392.0, 329.6, 293.7] },
+        mine:      { ms: 600, type: 'triangle', vol: 0.022, rain: false, notes: [196.0, 233.1, 293.7, 233.1, 174.6, 220.0, 261.6, 220.0] },
+        sunset:    { ms: 660, type: 'sine', vol: 0.03, rain: false, notes: [392.0, 493.9, 587.3, 784.0, 659.3, 587.3, 493.9, 523.3] }
       };
-      const cfg = patterns[name] || patterns.archive;
-      if (cfg.rain) this._startRain();
+
+      const p = patterns[name] || patterns.archive;
+      if (p.rain) this._startRain();
+      else this._stopRain();
+
       this.bgmStep = 0;
-      const tick = () => {
+      const playStep = () => {
         if (this.muted || !this.ctx) return;
-        const f = cfg.notes[this.bgmStep % cfg.notes.length];
+        const freq = p.notes[this.bgmStep % p.notes.length];
+        this._tone(freq, (p.ms / 1000) * 0.92, p.type, p.vol);
         this.bgmStep++;
-        if (f > 0) this._tone(f, (cfg.ms / 1000) * 1.65, cfg.type, cfg.vol);
       };
-      tick();
-      this.bgmTimer = setInterval(tick, cfg.ms);
+      playStep();
+      this.bgmTimer = setInterval(playStep, p.ms);
     },
 
     sfxPing() {
-      this._tone(880, 0.14, 'sine', 0.055);
-      this._tone(1320, 0.16, 'sine', 0.04, 0.05);
+      this._tone(660, 0.12, 'sine', 0.05);
+      this._tone(990, 0.18, 'triangle', 0.04, 0.05);
     },
     sfxDoor() {
-      this._tone(140, 0.34, 'triangle', 0.06, 0, 82);
-      this._tone(523.3, 0.42, 'sine', 0.05, 0.12);
+      this._tone(180, 0.35, 'sawtooth', 0.025, 0, 120);
+      this._tone(340, 0.28, 'triangle', 0.035, 0.08, 420);
     },
     sfxKnob() {
-      this._tone(420, 0.09, 'square', 0.035, 0, 280);
-      this._tone(660, 0.22, 'sine', 0.05, 0.08);
+      this._tone(520, 0.08, 'triangle', 0.05, 0, 680);
+      this._tone(780, 0.16, 'sine', 0.045, 0.06, 980);
     },
-    sfxStep(surface) {
-      if (surface === 'stone') {
-        this._tone(175 + Math.random() * 25, 0.07, 'triangle', 0.035, 0, 95);
+    sfxStep(kind = 'wood') {
+      if (kind === 'stone') {
+        this._tone(180 + Math.random() * 25, 0.06, 'triangle', 0.035, 0, 95);
       } else {
         this._tone(125 + Math.random() * 20, 0.08, 'sine', 0.04, 0, 68);
       }
     },
     sfxSlash() {
-      this._tone(920, 0.22, 'sawtooth', 0.04, 0, 190);
-      this._tone(480, 0.18, 'triangle', 0.04, 0.04, 240);
+      this._tone(360, 0.14, 'sawtooth', 0.04, 0, 90);
+      this._tone(210, 0.18, 'triangle', 0.035, 0.03, 75);
     },
     sfxChime() {
-      [523.3, 659.3, 784.0, 1046.5].forEach((f, i) => this._tone(f, 0.48, 'sine', 0.05, i * 0.08));
+      [523.3, 659.3, 784.0, 1046.5].forEach((f, i) => this._tone(f, 0.28, 'sine', 0.04, i * 0.06));
     },
     sfxLevelUp() {
-      [440, 554.4, 659.3, 880, 1108.7].forEach((f, i) => this._tone(f, 0.38, 'triangle', 0.055, i * 0.07));
+      [392.0, 493.9, 587.3, 784.0, 987.8].forEach((f, i) => this._tone(f, 0.34, 'triangle', 0.045, i * 0.07));
     },
-    sfxHit(judge) {
-      if (judge === 'PERFECT') {
-        this._tone(784, 0.18, 'sine', 0.06);
-        this._tone(1174.7, 0.24, 'triangle', 0.045, 0.04);
-      } else if (judge === 'GOOD') {
-        this._tone(622.3, 0.15, 'sine', 0.05);
+    sfxHit(perfect = true) {
+      if (perfect) {
+        this._tone(740, 0.11, 'sine', 0.05, 0, 980);
       } else {
         this._tone(160, 0.16, 'sawtooth', 0.035, 0, 110);
       }
@@ -1728,8 +1737,8 @@
     {
       title: '제2장 · 지워진 책등의 골목',
       sub: '현실 균열 · 책등의 골목 · 기억의 밑줄',
-      scene: 'classroom',
-      bgm: 'classroom',
+      scene: 'classroom_board',
+      bgm: 'classroom_clear',
       beats: [
         { s: '나레이션', t: '다음 날 아침, 비는 그쳐 있었다. 하지만 1교시 국어 시간, 칠판에 시를 적던 선생님이 세 번째 줄에서 분필을 든 채 잠깐 멈췄다.' },
         { s: '선생님', t: '어… 이 다음 단어가 뭐였지? 분명히 어제까지도 외우고 있었는데.' },
@@ -1808,8 +1817,8 @@
     {
       title: '제6장 · 여백의 열쇠와 개방된 문',
       sub: '항로 확장 · 청음 감도',
-      scene: 'classroom',
-      bgm: 'classroom',
+      scene: 'classroom_clear',
+      bgm: 'classroom_clear',
       beats: [
         { s: '나레이션', t: '목차의 시계탑이 다시 움직이기 시작한 뒤로, {N의} 일상은 조금씩 달라졌다. 주머니 속 ‘여백의 열쇠’가 미세하게 진동할 때마다 이제는 비가 오지 않아도 도서관 문고리가 은빛 윤곽을 드러냈다.' },
         { s: '나레이션', t: '아침에는 교실에 앉아 급식 냄새를 맡고 진혁과 수다를 떨며 현실의 온도를 확인했지만, {N의} 진짜 무대는 방과 후 이세계로 옮겨 가고 있었다.' },
@@ -2072,99 +2081,293 @@
 
     if (sceneKey === 'classroom') {
       let streaks = '';
-      for (let i = 0; i < 24; i++) {
-        const x = 68 + (i * 23) % 530;
-        const y = 50 + (i * 37) % 240;
-        streaks += `<line class="rain-streak" x1="${x}" y1="${y}" x2="${x - 30}" y2="${y + 56}" stroke="rgba(210,235,255,0.58)" stroke-width="${i % 3 === 0 ? 2.2 : 1.4}" stroke-linecap="round" style="animation-delay:${(i * 0.13).toFixed(2)}s"/>`;
+      for (let i = 0; i < 36; i++) {
+        const x = 30 + (i * 47) % 1160;
+        const y = -10 + (i * 61) % 340;
+        streaks += `<line class="rain-streak" x1="${x}" y1="${y}" x2="${x - 34}" y2="${y + 68}" stroke="rgba(214,236,255,0.52)" stroke-width="${i % 3 === 0 ? 2.1 : 1.3}" stroke-linecap="round" style="animation-delay:${(i * 0.09).toFixed(2)}s"/>`;
       }
-      let dust = '';
-      for (let i = 0; i < 14; i++) {
-        dust += `<circle cx="${160 + (i * 68) % 860}" cy="${120 + (i * 53) % 280}" r="${1.4 + (i % 3)}" fill="rgba(255,248,220,0.52)" class="twinkle" style="animation-delay:${(i * 0.27).toFixed(2)}s"/>`;
+      let glassDrops = '';
+      const dropSpecs = [
+        [152, 84, 5.2, 0.2], [238, 128, 3.8, 1.4], [312, 62, 4.6, 2.3],
+        [446, 94, 5.8, 0.7], [516, 178, 4.2, 3.1], [628, 72, 6.1, 1.9],
+        [694, 152, 3.9, 2.8], [768, 108, 5.0, 0.4], [892, 86, 4.5, 2.1],
+        [984, 140, 5.4, 1.1], [1062, 92, 4.0, 3.6], [568, 118, 4.8, 2.6]
+      ];
+      dropSpecs.forEach(([dx, dy, r, delay]) => {
+        glassDrops += `
+          <g class="drop-slide" style="animation-delay:${delay}s">
+            <line x1="${dx}" y1="${dy - 36}" x2="${dx}" y2="${dy}" stroke="rgba(218,238,255,0.28)" stroke-width="${(r * 0.55).toFixed(1)}" stroke-linecap="round"/>
+            <ellipse cx="${dx}" cy="${dy}" rx="${r}" ry="${(r * 1.35).toFixed(1)}" fill="rgba(205,232,255,0.44)" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
+            <circle cx="${dx - r * 0.3}" cy="${dy - r * 0.35}" r="${(r * 0.32).toFixed(1)}" fill="#ffffff" opacity="0.9"/>
+          </g>`;
+      });
+      let staticDrops = '';
+      for (let i = 0; i < 32; i++) {
+        const sx = 64 + (i * 89) % 1072;
+        const sy = 56 + (i * 73) % 390;
+        const sr = 1.6 + (i % 4) * 0.85;
+        staticDrops += `<ellipse cx="${sx}" cy="${sy}" rx="${sr}" ry="${(sr * 1.28).toFixed(1)}" fill="rgba(220,240,255,0.28)" stroke="rgba(255,255,255,0.4)" stroke-width="0.6"/>`;
       }
       html = `
         <defs>
-          <linearGradient id="cr-sky" x1="0" y1="0" x2="0.2" y2="1">
-            <stop offset="0%" stop-color="#223659"/>
-            <stop offset="52%" stop-color="#4e7094"/>
-            <stop offset="100%" stop-color="#8daac4"/>
+          <linearGradient id="cw-sky" x1="0" y1="0" x2="0.1" y2="1">
+            <stop offset="0%" stop-color="#1b304d"/>
+            <stop offset="44%" stop-color="#40648a"/>
+            <stop offset="78%" stop-color="#7c9db8"/>
+            <stop offset="100%" stop-color="#aec3d6"/>
           </linearGradient>
-          <linearGradient id="cr-wall" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#3c3f59"/>
-            <stop offset="60%" stop-color="#2a2d45"/>
-            <stop offset="100%" stop-color="#1b1c30"/>
+          <linearGradient id="cw-cloud" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#c9dbed"/>
+            <stop offset="100%" stop-color="#6e8ca8"/>
           </linearGradient>
-          <linearGradient id="cr-beam" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="rgba(194,228,255,0.34)"/>
-            <stop offset="55%" stop-color="rgba(170,210,255,0.12)"/>
-            <stop offset="100%" stop-color="rgba(170,210,255,0)"/>
+          <linearGradient id="cw-sill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#7b5d47"/>
+            <stop offset="45%" stop-color="#4f392b"/>
+            <stop offset="100%" stop-color="#2b1e18"/>
           </linearGradient>
-          <linearGradient id="cr-floor" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#4b362e"/>
-            <stop offset="100%" stop-color="#241a18"/>
+          <linearGradient id="cw-curt-l" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="rgba(226,238,255,0.72)"/>
+            <stop offset="65%" stop-color="rgba(216,232,252,0.34)"/>
+            <stop offset="100%" stop-color="rgba(216,232,252,0.08)"/>
           </linearGradient>
-          <linearGradient id="cr-desk" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#a17552"/>
-            <stop offset="100%" stop-color="#61422c"/>
+          <linearGradient id="cw-curt-r" x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0%" stop-color="rgba(226,238,255,0.72)"/>
+            <stop offset="65%" stop-color="rgba(216,232,252,0.34)"/>
+            <stop offset="100%" stop-color="rgba(216,232,252,0.08)"/>
           </linearGradient>
         </defs>
-        <rect width="1200" height="700" fill="url(#cr-wall)"/>
-        <!-- 천장 형광등 소프트 글로우 -->
-        <rect x="330" y="18" width="210" height="10" rx="5" fill="#e6f2ff" opacity="0.68"/>
-        <ellipse cx="435" cy="24" rx="220" ry="44" fill="rgba(196,226,255,0.16)"/>
-        <!-- 대형 비 오는 창문 & 원경 도시·구름 실루엣 -->
-        <rect x="58" y="54" width="564" height="316" rx="10" fill="url(#cr-sky)" stroke="#1d2236" stroke-width="12"/>
-        <g opacity="0.48">
-          <ellipse cx="180" cy="148" rx="120" ry="42" fill="#d8e9fa"/>
-          <ellipse cx="290" cy="136" rx="95" ry="38" fill="#ebf4ff"/>
-          <ellipse cx="490" cy="162" rx="115" ry="36" fill="#d0e3f5"/>
+        <!-- 제1장: 선생님이 나오지 않는 비 오는 창밖 시점 -->
+        <rect width="1200" height="510" fill="url(#cw-sky)"/>
+        <g opacity="0.58">
+          <path d="M-20,165 Q120,92 280,132 Q420,74 590,124 Q740,86 920,130 Q1080,82 1220,136 L1220,235 L-20,235 Z" fill="url(#cw-cloud)"/>
+          <path d="M-20,224 Q180,168 380,204 Q560,152 780,196 Q980,164 1220,206 L1220,295 L-20,295 Z" fill="#8ca8c2" opacity="0.52"/>
         </g>
-        <!-- 원경 학교 건물 & 나무 실루엣 -->
-        <rect x="74" y="294" width="120" height="70" fill="#2c4159" opacity="0.65"/>
-        <rect x="220" y="276" width="88" height="88" fill="#273c54" opacity="0.58"/>
-        <circle cx="385" cy="336" r="56" fill="#2a4654" opacity="0.7"/>
-        <circle cx="468" cy="348" r="46" fill="#243d4d" opacity="0.72"/>
-        <circle cx="556" cy="328" r="62" fill="#2c4a58" opacity="0.68"/>
+        <path d="M-20,382 Q220,296 470,348 Q750,276 1020,338 Q1120,318 1220,350 L1220,510 L-20,510 Z" fill="#3a5269" opacity="0.72"/>
+        <g fill="#2b3f54" opacity="0.78">
+          <rect x="92" y="302" width="76" height="168"/>
+          <rect x="184" y="274" width="64" height="196"/>
+          <rect x="266" y="318" width="94" height="152"/>
+          <rect x="448" y="286" width="88" height="184"/>
+          <rect x="556" y="324" width="110" height="146"/>
+          <rect x="742" y="294" width="78" height="176"/>
+          <rect x="840" y="268" width="82" height="202"/>
+          <rect x="954" y="310" width="102" height="160"/>
+          <rect x="1072" y="288" width="74" height="182"/>
+        </g>
+        <g fill="rgba(255,232,168,0.45)">
+          <rect x="198" y="296" width="10" height="12" rx="1"/><rect x="218" y="326" width="10" height="12" rx="1"/>
+          <rect x="468" y="312" width="12" height="14" rx="1"/><rect x="498" y="346" width="12" height="14" rx="1"/>
+          <rect x="858" y="292" width="11" height="13" rx="1"/><rect x="886" y="320" width="11" height="13" rx="1"/>
+          <rect x="1090" y="314" width="10" height="12" rx="1"/>
+        </g>
+        <path d="M-10,292 Q320,336 620,308 Q920,342 1210,296" fill="none" stroke="#1f3145" stroke-width="2" opacity="0.58"/>
+        <path d="M-10,308 Q320,350 620,322 Q920,356 1210,312" fill="none" stroke="#1f3145" stroke-width="1.5" opacity="0.45"/>
+        <g opacity="0.9">
+          <circle cx="136" cy="432" r="78" fill="#23424c"/>
+          <circle cx="242" cy="448" r="64" fill="#1d3842"/>
+          <circle cx="384" cy="458" r="54" fill="#254852"/>
+          <circle cx="626" cy="448" r="68" fill="#1f3c47"/>
+          <circle cx="772" cy="438" r="74" fill="#24444e"/>
+          <circle cx="944" cy="444" r="72" fill="#1d3942"/>
+          <circle cx="1078" cy="426" r="82" fill="#22404a"/>
+        </g>
         ${streaks}
-        <!-- 유리창 반사광 대각선 & 창틀 -->
-        <polygon points="84,60 220,60 110,364 64,364" fill="rgba(255,255,255,0.09)"/>
-        <polygon points="300,60 368,60 250,364 196,364" fill="rgba(255,255,255,0.07)"/>
-        <line x1="244" y1="54" x2="244" y2="370" stroke="#1f253b" stroke-width="10"/>
-        <line x1="432" y1="54" x2="432" y2="370" stroke="#1f253b" stroke-width="10"/>
-        <line x1="58" y1="210" x2="622" y2="210" stroke="#1f253b" stroke-width="9"/>
-        <!-- 창가 커튼 (애니메이션 감성 반투명 드레이프) -->
-        <path d="M54,48 Q110,160 88,386 L46,386 L46,48 Z" fill="rgba(232,240,255,0.34)" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
-        <path d="M628,48 Q582,165 596,386 L638,386 L638,48 Z" fill="rgba(232,240,255,0.28)" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
-        <!-- 칠판과 분필 자국 -->
-        <rect x="688" y="84" width="448" height="236" rx="8" fill="#234a3e" stroke="#69462d" stroke-width="12"/>
-        <rect x="698" y="94" width="428" height="216" rx="4" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
-        <line x1="734" y1="146" x2="998" y2="146" stroke="rgba(255,255,255,0.68)" stroke-width="4" stroke-linecap="round"/>
-        <line x1="734" y1="186" x2="948" y2="186" stroke="rgba(255,255,255,0.52)" stroke-width="4" stroke-linecap="round"/>
-        <rect x="734" y="218" width="114" height="18" rx="3" fill="rgba(255,255,255,0.82)"/>
-        <rect x="702" y="308" width="420" height="8" rx="2" fill="#825737"/>
-        <!-- 창문에서 쏟아지는 사선 빛줄기 -->
-        <polygon points="62,64 612,64 1060,640 240,640" fill="url(#cr-beam)" class="light-sweep"/>
-        ${dust}
-        <!-- 마룻바닥 & 나무 책상들 -->
-        <rect x="0" y="422" width="1200" height="278" fill="url(#cr-floor)"/>
-        <rect x="0" y="420" width="1200" height="6" fill="#2b1f1b"/>
-        <g>
-          <rect x="122" y="400" width="256" height="26" rx="5" fill="url(#cr-desk)" stroke="#2b1d14" stroke-width="3.5"/>
-          <rect x="148" y="426" width="12" height="58" fill="#4f3e34"/>
-          <rect x="342" y="426" width="12" height="58" fill="#4f3e34"/>
-          <rect x="168" y="382" width="96" height="20" rx="3" fill="#fff8eb" stroke="#a6957b" stroke-width="2"/>
-          <line x1="180" y1="392" x2="232" y2="392" stroke="#857867" stroke-width="1.8"/>
-          <line x1="274" y1="396" x2="314" y2="386" stroke="#f0c869" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="100,0 280,0 130,490 0,490" fill="rgba(220,240,255,0.08)"/>
+        <polygon points="500,0 600,0 440,490 360,490" fill="rgba(220,240,255,0.06)"/>
+        <polygon points="900,0 990,0 840,490 770,490" fill="rgba(220,240,255,0.07)"/>
+        ${staticDrops}
+        ${glassDrops}
+        <rect x="0" y="0" width="1200" height="24" fill="#1e2234"/>
+        <rect x="0" y="0" width="28" height="510" fill="#1e2234"/>
+        <rect x="1172" y="0" width="28" height="510" fill="#1e2234"/>
+        <rect x="382" y="0" width="16" height="492" fill="#1b2030"/>
+        <rect x="802" y="0" width="16" height="492" fill="#1b2030"/>
+        <line x1="390" y1="0" x2="390" y2="492" stroke="rgba(160,196,230,0.2)" stroke-width="2"/>
+        <line x1="810" y1="0" x2="810" y2="492" stroke="rgba(160,196,230,0.2)" stroke-width="2"/>
+        <path d="M0,0 L118,0 Q92,160 124,332 Q108,430 98,505 L0,505 Z" fill="url(#cw-curt-l)"/>
+        <path d="M1200,0 L1082,0 Q1108,158 1076,336 Q1092,430 1104,505 L1200,505 Z" fill="url(#cw-curt-r)"/>
+        <rect x="0" y="484" width="1200" height="28" fill="url(#cw-sill)" stroke="#1b1514" stroke-width="2"/>
+        <rect x="0" y="484" width="1200" height="4" fill="rgba(210,234,255,0.24)"/>
+        <g opacity="0.92">
+          <rect x="862" y="468" width="134" height="18" rx="3" fill="#f5ede0" stroke="#756654" stroke-width="2"/>
+          <line x1="929" y1="468" x2="929" y2="486" stroke="#b09e88" stroke-width="2"/>
+          <line x1="1014" y1="478" x2="1082" y2="472" stroke="#f0c869" stroke-width="3.5" stroke-linecap="round"/>
         </g>
-        <g>
-          <rect x="478" y="402" width="248" height="26" rx="5" fill="url(#cr-desk)" stroke="#2b1d14" stroke-width="3.5"/>
-          <rect x="502" y="428" width="12" height="54" fill="#4f3e34"/>
-          <rect x="690" y="428" width="12" height="54" fill="#4f3e34"/>
+        <rect x="0" y="512" width="1200" height="188" fill="#1e1c2b"/>`;
+    } else if (sceneKey === 'classroom_board') {
+      let chalkDust = '';
+      for (let i = 0; i < 18; i++) {
+        chalkDust += `<circle cx="${120 + (i * 57) % 920}" cy="${90 + (i * 43) % 340}" r="${1.3 + (i % 3) * 0.7}" fill="rgba(255,250,230,0.58)" class="twinkle" style="animation-delay:${(i * 0.23).toFixed(2)}s"/>`;
+      }
+      html = `
+        <defs>
+          <linearGradient id="cb-wall" x1="0" y1="0" x2="1" y2="0.4">
+            <stop offset="0%" stop-color="#f2e6cf"/>
+            <stop offset="56%" stop-color="#ded1b8"/>
+            <stop offset="100%" stop-color="#b8aa95"/>
+          </linearGradient>
+          <linearGradient id="cb-wainscot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#8a6547"/>
+            <stop offset="100%" stop-color="#523927"/>
+          </linearGradient>
+          <linearGradient id="cb-slate" x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="#2c5949"/>
+            <stop offset="55%" stop-color="#21463a"/>
+            <stop offset="100%" stop-color="#17332b"/>
+          </linearGradient>
+          <linearGradient id="cb-wood" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#a8794d"/>
+            <stop offset="100%" stop-color="#694627"/>
+          </linearGradient>
+          <linearGradient id="cb-sunbeam" x1="0" y1="0" x2="1" y2="0.7">
+            <stop offset="0%" stop-color="rgba(255,248,214,0.42)"/>
+            <stop offset="50%" stop-color="rgba(255,242,196,0.16)"/>
+            <stop offset="100%" stop-color="rgba(255,242,196,0)"/>
+          </linearGradient>
+        </defs>
+        <!-- 제2장: 맑은 아침 1교시, 칠판 쪽 교실 전면 -->
+        <rect width="1200" height="700" fill="url(#cb-wall)"/>
+        <rect x="0" y="0" width="1200" height="22" fill="#cfc1a9"/>
+        <rect x="0" y="424" width="1200" height="276" fill="url(#cb-wainscot)"/>
+        <rect x="0" y="420" width="1200" height="8" fill="#ab8056"/>
+        <!-- 교내 방송 스피커 박스 -->
+        <rect x="38" y="88" width="76" height="96" rx="6" fill="#cfc2ad" stroke="#857560" stroke-width="3"/>
+        <line x1="52" y1="108" x2="100" y2="108" stroke="#6e6253" stroke-width="3"/>
+        <line x1="52" y1="120" x2="100" y2="120" stroke="#6e6253" stroke-width="3"/>
+        <line x1="52" y1="132" x2="100" y2="132" stroke="#6e6253" stroke-width="3"/>
+        <line x1="52" y1="144" x2="100" y2="144" stroke="#6e6253" stroke-width="3"/>
+        <line x1="52" y1="156" x2="100" y2="156" stroke="#6e6253" stroke-width="3"/>
+        <!-- 1교시 벽시계 (09:10) -->
+        <circle cx="600" cy="70" r="38" fill="#fffdf6" stroke="#4f4033" stroke-width="5.5"/>
+        <circle cx="600" cy="70" r="32" fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="1.5"/>
+        <line x1="600" y1="42" x2="600" y2="48" stroke="#362c24" stroke-width="2.6"/>
+        <line x1="600" y1="92" x2="600" y2="98" stroke="#362c24" stroke-width="2.6"/>
+        <line x1="572" y1="70" x2="578" y2="70" stroke="#362c24" stroke-width="2.6"/>
+        <line x1="622" y1="70" x2="628" y2="70" stroke="#362c24" stroke-width="2.6"/>
+        <line x1="600" y1="70" x2="582" y2="72" stroke="#241e1a" stroke-width="3.6" stroke-linecap="round"/>
+        <line x1="600" y1="70" x2="618" y2="54" stroke="#241e1a" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="600" cy="70" r="3.5" fill="#c94f4f"/>
+        <!-- 작은 급훈 액자 -->
+        <rect x="1084" y="96" width="84" height="58" rx="4" fill="#fffaf0" stroke="#7d5c3d" stroke-width="3.5"/>
+        <circle cx="1126" cy="125" r="14" fill="none" stroke="#c9b69a" stroke-width="1.5"/>
+        <text x="1126" y="130" text-anchor="middle" fill="#6b5640" font-size="11.5" font-weight="700" font-family="Gowun Batang">오늘도 기록</text>
+        <!-- 대형 초록 칠판 -->
+        <rect x="136" y="124" width="928" height="284" rx="8" fill="url(#cb-slate)" stroke="#754f2d" stroke-width="14"/>
+        <rect x="148" y="136" width="904" height="260" rx="3" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+        <ellipse cx="430" cy="215" rx="180" ry="62" fill="rgba(255,255,255,0.045)"/>
+        <ellipse cx="780" cy="300" rx="200" ry="58" fill="rgba(255,255,255,0.04)"/>
+        <text x="1014" y="176" text-anchor="end" fill="rgba(255,252,240,0.62)" font-size="17" font-weight="700" font-family="Gowun Batang">1교시 · 국어</text>
+        <line x1="910" y1="186" x2="1014" y2="186" stroke="rgba(255,252,240,0.38)" stroke-width="2"/>
+        <!-- 선생님이 적다가 멈춘 세 줄의 시와 세 번째 줄 끝의 사라진 단어 공백 -->
+        <text x="208" y="216" fill="rgba(255,254,246,0.92)" font-size="31" font-weight="700" font-family="Gowun Batang" letter-spacing="0.03em">비 갠 아침, 유리창에 번진 빛줄기</text>
+        <text x="208" y="274" fill="rgba(255,254,246,0.92)" font-size="31" font-weight="700" font-family="Gowun Batang" letter-spacing="0.03em">젖어 있던 골목 끝을 향해 걸어가는</text>
+        <text x="208" y="332" fill="rgba(255,254,246,0.92)" font-size="31" font-weight="700" font-family="Gowun Batang" letter-spacing="0.03em">우리가 끝내 잊지 않으려던</text>
+        <g class="glow-pulse">
+          <rect x="576" y="298" width="160" height="44" rx="5" fill="rgba(255,255,255,0.92)" stroke="rgba(186,216,255,0.8)" stroke-width="2"/>
         </g>
+        <circle cx="752" cy="336" r="2.6" fill="rgba(255,255,255,0.72)"/>
+        <circle cx="764" cy="346" r="1.8" fill="rgba(255,255,255,0.58)"/>
+        <circle cx="746" cy="352" r="2.1" fill="rgba(255,255,255,0.5)"/>
+        <!-- 분필 받침대 · 분필 · 지우개 -->
+        <rect x="128" y="404" width="944" height="18" rx="4" fill="url(#cb-wood)" stroke="#3e2715" stroke-width="2"/>
+        <rect x="240" y="396" width="54" height="10" rx="2" fill="#f7f4eb" stroke="#a69e90" stroke-width="1"/>
+        <rect x="304" y="396" width="38" height="10" rx="2" fill="#ffe180" stroke="#ba983b" stroke-width="1"/>
+        <rect x="352" y="396" width="32" height="10" rx="2" fill="#f7b2c1" stroke="#b5707e" stroke-width="1"/>
         <g>
-          <rect x="826" y="404" width="252" height="26" rx="5" fill="url(#cr-desk)" stroke="#2b1d14" stroke-width="3.5"/>
-          <rect x="850" y="430" width="12" height="52" fill="#4f3e34"/>
-          <rect x="1042" y="430" width="12" height="52" fill="#4f3e34"/>
-        </g>`;
+          <rect x="820" y="384" width="76" height="21" rx="3" fill="#4f3728" stroke="#241710" stroke-width="1.5"/>
+          <rect x="822" y="396" width="72" height="9" rx="1" fill="#e6dccf"/>
+        </g>
+        <!-- 교탁 & 펼쳐진 국어 교과서 -->
+        <g>
+          <rect x="448" y="438" width="304" height="20" rx="4" fill="#9c7048" stroke="#3d2715" stroke-width="2.5"/>
+          <rect x="468" y="458" width="264" height="110" fill="#734f32" stroke="#362212" stroke-width="2.5"/>
+          <rect x="488" y="472" width="224" height="76" rx="3" fill="#614128"/>
+          <polygon points="528,438 600,432 600,444 528,448" fill="#fffaf0" stroke="#857560" stroke-width="1.4"/>
+          <polygon points="600,432 672,438 672,448 600,444" fill="#f5eddc" stroke="#857560" stroke-width="1.4"/>
+        </g>
+        <polygon points="0,0 380,0 880,520 0,520" fill="url(#cb-sunbeam)" class="light-sweep"/>
+        ${chalkDust}`;
+    } else if (sceneKey === 'classroom_clear') {
+      let sparkles = '';
+      for (let i = 0; i < 16; i++) {
+        sparkles += `<circle cx="${90 + (i * 73) % 1020}" cy="${70 + (i * 49) % 360}" r="${1.4 + (i % 3) * 0.8}" fill="rgba(255,252,232,0.72)" class="twinkle" style="animation-delay:${(i * 0.25).toFixed(2)}s"/>`;
+      }
+      html = `
+        <defs>
+          <linearGradient id="cc-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2982d9"/>
+            <stop offset="48%" stop-color="#76c5fa"/>
+            <stop offset="84%" stop-color="#c9edff"/>
+            <stop offset="100%" stop-color="#fff8de"/>
+          </linearGradient>
+          <radialGradient id="cc-sun" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fffef5"/>
+            <stop offset="38%" stop-color="rgba(255,244,186,0.82)"/>
+            <stop offset="100%" stop-color="rgba(255,232,160,0)"/>
+          </radialGradient>
+          <linearGradient id="cc-cloud" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="72%" stop-color="#e8f5ff"/>
+            <stop offset="100%" stop-color="#b8d9f5"/>
+          </linearGradient>
+          <linearGradient id="cc-sill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#bd946c"/>
+            <stop offset="52%" stop-color="#856140"/>
+            <stop offset="100%" stop-color="#4d3522"/>
+          </linearGradient>
+          <linearGradient id="cc-curt-l" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.88)"/>
+            <stop offset="62%" stop-color="rgba(248,252,255,0.44)"/>
+            <stop offset="100%" stop-color="rgba(248,252,255,0.08)"/>
+          </linearGradient>
+          <linearGradient id="cc-curt-r" x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.88)"/>
+            <stop offset="62%" stop-color="rgba(248,252,255,0.44)"/>
+            <stop offset="100%" stop-color="rgba(248,252,255,0.08)"/>
+          </linearGradient>
+        </defs>
+        <!-- 제6장: 선생님이 나오지 않는 비 갠 맑은 아침 창밖 시점 -->
+        <rect width="1200" height="510" fill="url(#cc-sky)"/>
+        <circle cx="238" cy="112" r="140" fill="url(#cc-sun)" class="aura-breath"/>
+        <circle cx="238" cy="112" r="42" fill="#fffef5"/>
+        <circle cx="420" cy="206" r="24" fill="rgba(255,250,224,0.22)"/>
+        <circle cx="516" cy="258" r="14" fill="rgba(200,242,255,0.28)"/>
+        <g class="float-b" opacity="0.96">
+          <path d="M290,236 Q330,156 418,176 Q470,118 564,166 Q632,150 676,226 Z" fill="url(#cc-cloud)"/>
+          <path d="M770,218 Q812,148 898,168 Q958,118 1038,162 Q1096,154 1138,214 Z" fill="url(#cc-cloud)"/>
+        </g>
+        <g fill="none" stroke="#36628c" stroke-width="2.2" stroke-linecap="round" opacity="0.65">
+          <path d="M686,156 Q694,148 702,156 Q710,148 718,156"/>
+          <path d="M736,136 Q742,130 748,136 Q754,130 760,136"/>
+        </g>
+        <path d="M-20,392 Q240,296 510,356 Q790,282 1060,348 Q1140,328 1220,360 L1220,510 L-20,510 Z" fill="#6fa6c7" opacity="0.72"/>
+        <g fill="#5b849e" opacity="0.62">
+          <rect x="96" y="324" width="76" height="146"/>
+          <rect x="196" y="294" width="66" height="176"/>
+          <rect x="462" y="308" width="90" height="162"/>
+          <rect x="836" y="286" width="84" height="184"/>
+          <rect x="948" y="320" width="98" height="150"/>
+        </g>
+        <circle cx="142" cy="436" r="78" fill="#4f9c67"/>
+        <circle cx="158" cy="416" r="50" fill="#77c47a" opacity="0.65"/>
+        <circle cx="258" cy="454" r="64" fill="#3f8756"/>
+        <circle cx="628" cy="450" r="72" fill="#4d9e64"/>
+        <circle cx="644" cy="428" r="44" fill="#82cf7f" opacity="0.58"/>
+        <circle cx="780" cy="442" r="78" fill="#43915b"/>
+        <circle cx="948" cy="446" r="74" fill="#54a668"/>
+        <circle cx="1074" cy="428" r="82" fill="#418c58"/>
+        <polygon points="120,0 320,0 180,490 20,490" fill="rgba(255,252,232,0.16)" class="light-sweep"/>
+        ${sparkles}
+        <rect x="0" y="0" width="1200" height="24" fill="#453a31"/>
+        <rect x="0" y="0" width="28" height="510" fill="#453a31"/>
+        <rect x="1172" y="0" width="28" height="510" fill="#453a31"/>
+        <rect x="382" y="0" width="16" height="492" fill="#453a31"/>
+        <rect x="802" y="0" width="16" height="492" fill="#453a31"/>
+        <path d="M0,0 L122,0 Q146,162 112,334 Q138,432 106,505 L0,505 Z" fill="url(#cc-curt-l)"/>
+        <path d="M1200,0 L1078,0 Q1054,162 1088,334 Q1062,432 1094,505 L1200,505 Z" fill="url(#cc-curt-r)"/>
+        <rect x="0" y="484" width="1200" height="28" fill="url(#cc-sill)" stroke="#3d291a" stroke-width="2"/>
+        <rect x="0" y="484" width="1200" height="4" fill="rgba(255,250,224,0.65)"/>
+        <rect x="0" y="512" width="1200" height="188" fill="#3a2f2a"/>`;
     } else if (sceneKey === 'library_hall') {
       let books = '';
       const cols = ['#a8466a', '#4470ad', '#dca438', '#4f918d', '#7c52a1', '#b8684b'];
@@ -2509,8 +2712,8 @@
 
   /* 대화창 초상화 이미지 매핑 (index.html과 같은 폴더 기준) */
   const PORTRAIT_IMAGES = {
-    '루나': '루나.png',
-    'PROTAG': '주인공.png',
+    '루나': '카이.png',
+    'PROTAG': '친구.png',
     '진혁': '친구.png',
     '카이': '카이.png'
   };
@@ -2741,7 +2944,7 @@
         <path d="M60,60.5 L59.2,63" stroke="#cf9a88" stroke-width="1.2" stroke-linecap="round"/>
         <path d="M54.5,67.8 Q60,71.2 65.5,67.4" stroke="#a66863" stroke-width="1.8" fill="none" stroke-linecap="round"/>
         <path d="M31,56 Q29,21 60,18 Q91,21 89,56 Q84,38 76,47 Q68,31 60,48 Q52,32 45,46 Q37,37 31,56 Z" fill="url(#pr-hair)" stroke="#111426" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M38,32 Q60,24 82,34" stroke="rgba(186,222,255,0.52)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M39,33 Q60,25 81,33" stroke="rgba(255,232,163,0.45)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
       </svg>`);
     } else {
       frame.innerHTML = `<svg viewBox="0 0 120 120">
@@ -2763,33 +2966,29 @@
   }
 
   /* =========================================================
-     6. UI 유틸리티 (토스트, 미션, HUD, 시스템 배너)
+     6. UI 헬퍼 (토스트 · [SYSTEM] 배너 · 미션 · HUD)
      ========================================================= */
   let toastTimer = null;
   function toast(msg) {
     const el = document.getElementById('toast');
+    if (!el) return;
     el.textContent = fmt(msg);
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
   }
 
-  let sysReopenTimer = null;
   function showSysBanner(text) {
     const b = document.getElementById('sysBanner');
     const body = document.getElementById('sysBannerBody');
-    clearTimeout(sysReopenTimer);
+    if (!b || !body) return;
     if (!text) {
       b.classList.remove('show');
       return;
     }
-    const clean = fmt(text).replace(/^\[SYSTEM\]\s*/i, '');
-    const wasOpen = b.classList.contains('show');
-    body.textContent = clean;
-    if (wasOpen) {
-      b.classList.remove('show');
-      void b.offsetWidth;
-      sysReopenTimer = setTimeout(() => b.classList.add('show'), 40);
+    body.textContent = text;
+    if (!b.classList.contains('show')) {
+      b.classList.add('show');
     } else {
       b.classList.remove('show');
       void b.offsetWidth;
@@ -2844,6 +3043,25 @@
   const walkKeys = new Set();
   const dpadDirs = new Set();
 
+  // 현재 챕터·대사 위치까지의 배경/BGM/보스를 다시 계산해 챕터 전환과 되감기 시 화면을 일치시킵니다.
+  function syncMediaForBeat(chIdx, beatIdx) {
+    const ch = CHAPTERS[chIdx];
+    if (!ch) return;
+    let scene = ch.scene;
+    let bgm = ch.bgm;
+    let boss = ch.boss !== undefined ? ch.boss : null;
+    for (let i = 0; i <= beatIdx && i < ch.beats.length; i++) {
+      const b = ch.beats[i];
+      if (!b) continue;
+      if (b.scene !== undefined) scene = b.scene;
+      if (b.bgm !== undefined) bgm = b.bgm;
+      if (b.boss !== undefined) boss = b.boss;
+    }
+    G.scene = scene;
+    G.bgm = bgm;
+    G.boss = boss;
+  }
+
   function startChapter(idx, beatIdx = 0) {
     audio.unlock();
     stopWalkMode();
@@ -2858,10 +3076,7 @@
     G.beatIdx = Math.max(0, Math.min(CHAPTERS[G.chIdx].beats.length - 1, beatIdx));
     waitingAction = false;
     battleState = null;
-    const ch = CHAPTERS[G.chIdx];
-    G.scene = ch.scene;
-    G.bgm = ch.bgm;
-    G.boss = null;
+    syncMediaForBeat(G.chIdx, G.beatIdx);
     renderBeat();
   }
 
@@ -2878,9 +3093,7 @@
     const beat = ch.beats[G.beatIdx];
     if (!beat) return;
 
-    if (beat.scene !== undefined) G.scene = beat.scene;
-    if (beat.boss !== undefined) G.boss = beat.boss;
-    if (beat.bgm !== undefined) G.bgm = beat.bgm;
+    syncMediaForBeat(G.chIdx, G.beatIdx);
     if (typeof beat.apply === 'function') beat.apply(G);
     if (beat.note && !G.notes.includes(fmt(beat.note))) {
       G.notes.push(fmt(beat.note));
@@ -3044,7 +3257,7 @@
   }
 
   /* =========================================================
-     7-1. 직접 이동 모드 (도서관 숨겨진 문 / 폐광 B2 갱도 문)
+     7-1. 직접 이동 모드 — 1인칭 원근 시점 (도서관 숨겨진 문 / 폐광 B2 갱도 문)
      ========================================================= */
   const WALK_WORLD_W = 900;
   const WALK_WORLD_H = 520;
@@ -3054,14 +3267,15 @@
     const isMine = cfg.mode === 'mine_door';
     const rainDrops = [];
     for (let i = 0; i < 28; i++) {
-      rainDrops.push({ x: 64 + Math.random() * 172, y: Math.random() * 160, spd: 130 + Math.random() * 80 });
+      rainDrops.push({ x: Math.random(), y: Math.random(), spd: 0.7 + Math.random() * 0.65 });
     }
     const motes = [];
     for (let i = 0; i < 34; i++) {
       const nearDoor = i < 16;
       motes.push({
         x: nearDoor ? 580 + Math.random() * 160 : 80 + Math.random() * 740,
-        y: nearDoor ? 60 + Math.random() * 150 : 60 + Math.random() * 380,
+        y: nearDoor ? 190 + Math.random() * 90 : 120 + Math.random() * 340,
+        z: nearDoor ? 22 + Math.random() * 130 : 20 + Math.random() * 150,
         r: 1.4 + Math.random() * 2.4,
         phase: Math.random() * Math.PI * 2,
         spd: 0.9 + Math.random() * 1.4
@@ -3074,19 +3288,36 @@
         ]
       : [
           { x: 180, y: 318, w: 170, h: 66, kind: 'table' },
-          { x: 470, y: 204, w: 54, h: 120, kind: 'shelf' }
+          { x: 446, y: 198, w: 104, h: 126, kind: 'shelf' }
         ];
+    const doorX = isMine ? 666 : 662;
+    const doorY = 188;
+    const startX = 116;
+    const startY = 408;
     return {
       mode: cfg.mode,
       isMine,
       interactLabel: cfg.interactLabel || '문고리 조사',
-      door: { x: isMine ? 666 : 662, y: 188, w: 100, h: 134, knobX: isMine ? 696 : 688, knobY: isMine ? 132 : 128 },
-      interactDist: 82,
-      player: { x: 116, y: 408, r: 16, speed: 235, facing: 'right', phase: 0, moving: false },
+      door: { x: doorX, y: doorY, w: 100, h: 134, knobX: isMine ? 696 : 688, knobY: isMine ? 132 : 128 },
+      interactDist: 108,
+      player: {
+        x: startX,
+        y: startY,
+        yaw: Math.atan2(doorY - startY, doorX - startX),
+        r: 16,
+        speed: 225,
+        facing: 'right',
+        phase: 0,
+        moving: false
+      },
       target: null,
       waypoints: [],
       autoInteract: false,
       pointerDown: false,
+      lookDrag: false,
+      dragMoved: false,
+      dragStartX: 0,
+      dragLastX: 0,
       nearDoor: false,
       completed: false,
       lastStepTime: 0,
@@ -3099,7 +3330,7 @@
       time: 0,
       lastFrame: 0,
       rafId: null,
-      view: { ox: 0, oy: 0, scale: 1 },
+      view: { w: 900, h: 520, ox: 0, oy: 0, scale: 1 },
       canvas: null,
       ctx: null
     };
@@ -3118,11 +3349,8 @@
     }
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const scale = Math.min(w / WALK_WORLD_W, h / WALK_WORLD_H);
-    const ox = (w - WALK_WORLD_W * scale) * 0.5;
-    const oy = (h - WALK_WORLD_H * scale) * 0.5;
     walkState.ctx = ctx;
-    walkState.view = { w, h, ox, oy, scale };
+    walkState.view = { w, h, ox: 0, oy: 0, scale: 1 };
   }
 
   function startWalkMode(cfg) {
@@ -3134,7 +3362,7 @@
     walkState = ws;
     document.body.classList.add('walk-mode');
     document.getElementById('walkOverlay').classList.add('show');
-    document.getElementById('walkHintPill').textContent = cfg.hint || 'WASD · 방향키 · 바닥/문 클릭 또는 터치로 이동';
+    document.getElementById('walkHintPill').textContent = '1인칭 이동 · W/A/S/D 이동 · 드래그/Q·E 시점 회전 · 문 앞 Space';
     showMission(cfg.mission || '문까지 직접 이동하세요');
     updateWalkInteractBtn();
     resizeWalkCanvas();
@@ -3192,78 +3420,61 @@
 
     for (const d of ws.rainDrops) {
       d.y += d.spd * dt;
-      d.x -= (ws.isMine ? 0 : d.spd * 0.24 * dt);
-      if (d.y > 168 || d.x < 60) {
-        d.x = ws.isMine ? (100 + Math.random() * 700) : (85 + Math.random() * 170);
-        d.y = ws.isMine ? (160 + Math.random() * 40) : 16;
+      if (d.y > 1) {
+        d.x = Math.random();
+        d.y = 0;
       }
     }
 
-    ws.drips = ws.drips.filter(dr => {
-      dr.life -= dt;
-      return dr.life > 0;
-    });
-
     if (ws.completed) return;
 
-    let vx = 0, vy = 0;
-    if (walkKeys.has('ArrowLeft') || walkKeys.has('KeyA') || dpadDirs.has('left')) vx -= 1;
-    if (walkKeys.has('ArrowRight') || walkKeys.has('KeyD') || dpadDirs.has('right')) vx += 1;
-    if (walkKeys.has('ArrowUp') || walkKeys.has('KeyW') || dpadDirs.has('up')) vy -= 1;
-    if (walkKeys.has('ArrowDown') || walkKeys.has('KeyS') || dpadDirs.has('down')) vy += 1;
+    // Q / E 시점 회전
+    const turnSpeed = 2.05;
+    if (walkKeys.has('KeyQ')) p.yaw -= turnSpeed * dt;
+    if (walkKeys.has('KeyE')) p.yaw += turnSpeed * dt;
 
-    if (vx !== 0 || vy !== 0) {
+    let fwd = 0, strafe = 0;
+    if (walkKeys.has('ArrowUp') || walkKeys.has('KeyW') || dpadDirs.has('up')) fwd += 1;
+    if (walkKeys.has('ArrowDown') || walkKeys.has('KeyS') || dpadDirs.has('down')) fwd -= 1;
+    if (walkKeys.has('ArrowLeft') || walkKeys.has('KeyA') || dpadDirs.has('left')) strafe -= 1;
+    if (walkKeys.has('ArrowRight') || walkKeys.has('KeyD') || dpadDirs.has('right')) strafe += 1;
+
+    let vx = 0, vy = 0;
+    if (fwd !== 0 || strafe !== 0) {
       ws.target = null;
       ws.waypoints = [];
       ws.autoInteract = false;
-      const len = Math.hypot(vx, vy);
-      vx /= len; vy /= len;
+      const len = Math.hypot(fwd, strafe);
+      fwd /= len; strafe /= len;
+      const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw);
+      vx = cos * fwd - sin * strafe;
+      vy = sin * fwd + cos * strafe;
     } else if (ws.target) {
       const tx = ws.target.x - p.x;
       const ty = ws.target.y - p.y;
       const dist = Math.hypot(tx, ty);
-      if (dist <= 8) {
-        if (ws.waypoints.length > 0) {
-          ws.target = ws.waypoints.shift();
-        } else {
-          ws.target = null;
-        }
+      if (dist <= 10) {
+        ws.target = ws.waypoints.length > 0 ? ws.waypoints.shift() : null;
       } else {
         vx = tx / dist;
         vy = ty / dist;
+        const targetYaw = Math.atan2(ty, tx);
+        let diff = targetYaw - p.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        p.yaw += diff * Math.min(1, dt * 6);
       }
     }
 
     if (vx !== 0 || vy !== 0) {
       const res = tryMovePlayer(ws, vx * p.speed * dt, vy * p.speed * dt);
-      if (ws.target && res.moved < 0.8) {
-        ws.stuckTimer += dt;
-        if (res.blockedY && Math.abs(vx) < 0.5) {
-          tryMovePlayer(ws, (p.x < 500 ? 1 : -1) * p.speed * 0.75 * dt, 0);
-        } else if (res.blockedX && Math.abs(vy) < 0.5) {
-          tryMovePlayer(ws, 0, (p.y < 360 ? 1 : -1) * p.speed * 0.75 * dt);
-        }
-        if (ws.stuckTimer > 0.65 && !ws.autoInteract) {
-          ws.target = null;
-          ws.waypoints = [];
-          ws.stuckTimer = 0;
-        }
-      } else {
-        ws.stuckTimer = 0;
-      }
-      if (Math.abs(vx) >= Math.abs(vy)) p.facing = vx > 0 ? 'right' : 'left';
-      else p.facing = vy > 0 ? 'down' : 'up';
       p.moving = res.moved > 0.2;
       if (p.moving) {
         p.phase += dt * 11;
         ws.stepDist += res.moved;
-        if (ws.time - ws.lastStepTime > 0.28) {
+        if (ws.time - ws.lastStepTime > 0.3) {
           ws.lastStepTime = ws.time;
           audio.sfxStep(ws.isMine ? 'stone' : 'wood');
-        }
-        if (ws.mode === 'ch1_door' && ws.stepDist > 42) {
-          ws.stepDist = 0;
-          ws.drips.push({ x: p.x + (Math.random() * 10 - 5), y: p.y + 4, r: 4 + Math.random() * 3, life: 2.2, maxLife: 2.2 });
         }
       }
     } else {
@@ -3277,7 +3488,7 @@
       updateWalkInteractBtn();
       if (ws.nearDoor) audio.sfxPing();
     }
-    if (ws.nearDoor && ws.autoInteract && (dToDoor <= 48 || !ws.target)) {
+    if (ws.nearDoor && ws.autoInteract && (dToDoor <= 62 || !ws.target)) {
       ws.autoInteract = false;
       ws.target = null;
       ws.waypoints = [];
@@ -3318,748 +3529,505 @@
   function renderWalkFrame(ws) {
     const { ctx, view } = ws;
     if (!ctx) return;
-    const { w, h, ox, oy, scale } = view;
+    const { w, h } = view;
+    const p = ws.player;
+    const bob = p.moving ? Math.sin(p.phase) * 7 : Math.sin(ws.time * 2.2) * 1.5;
+    const eyeZ = 82 + bob;
+    const focal = Math.min(w, h) * 0.84;
+    const cosY = Math.cos(p.yaw);
+    const sinY = Math.sin(p.yaw);
+    const near = 10;
 
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, ws.isMine ? '#0e0b14' : '#120f20');
-    bg.addColorStop(1, ws.isMine ? '#1b1424' : '#1d1629');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.save();
-    ctx.translate(ox, oy);
-    ctx.scale(scale, scale);
-
-    const wallGrad = ctx.createLinearGradient(0, 0, 0, 188);
-    if (ws.isMine) {
-      wallGrad.addColorStop(0, '#1c1526');
-      wallGrad.addColorStop(1, '#2f2438');
-    } else {
-      wallGrad.addColorStop(0, '#1e1a2e');
-      wallGrad.addColorStop(1, '#31273d');
+    function toCam(wx, wy, wz) {
+      const dx = wx - p.x;
+      const dy = wy - p.y;
+      const depth = dx * cosY + dy * sinY;
+      const right = -dx * sinY + dy * cosY;
+      return { d: depth, r: right, u: wz - eyeZ };
     }
-    ctx.fillStyle = wallGrad;
-    ctx.fillRect(40, 20, 820, 168);
 
-    ctx.fillStyle = ws.isMine ? '#211929' : '#302320';
-    ctx.fillRect(40, 188, 820, 300);
-    if (ws.isMine) {
-      ctx.strokeStyle = 'rgba(130, 118, 150, 0.14)';
-      ctx.lineWidth = 1.5;
-      for (let y = 216; y < 488; y += 36) {
-        ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(860, y); ctx.stroke();
-      }
-      for (let x = 90; x < 860; x += 68) {
-        ctx.beginPath(); ctx.moveTo(x, 188); ctx.lineTo(x, 488); ctx.stroke();
-      }
-      ctx.strokeStyle = '#6c6a7d';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(465, 188); ctx.lineTo(465, 488); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(500, 188); ctx.lineTo(500, 488); ctx.stroke();
-      ctx.fillStyle = '#47332b';
-      for (let y = 198; y < 488; y += 26) ctx.fillRect(458, y, 49, 5);
-    } else {
-      for (let i = 0; i < 10; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#362723' : '#2f211e';
-        ctx.fillRect(40, 188 + i * 30, 820, 30);
-      }
-      ctx.strokeStyle = 'rgba(18, 10, 8, 0.45)';
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i <= 10; i++) {
-        ctx.beginPath(); ctx.moveTo(40, 188 + i * 30); ctx.lineTo(860, 188 + i * 30); ctx.stroke();
-      }
-      for (let i = 0; i < 10; i++) {
-        const offset = (i % 2) * 58;
-        for (let x = 90 + offset; x < 850; x += 116) {
-          ctx.beginPath(); ctx.moveTo(x, 188 + i * 30); ctx.lineTo(x, 218 + i * 30); ctx.stroke();
+    function clipPolyNear(pts) {
+      const out = [];
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        const b = pts[(i + 1) % pts.length];
+        const aIn = a.d >= near;
+        const bIn = b.d >= near;
+        if (aIn && bIn) out.push(b);
+        else if (aIn && !bIn) {
+          const t = (near - a.d) / (b.d - a.d);
+          out.push({ d: near, r: a.r + (b.r - a.r) * t, u: a.u + (b.u - a.u) * t });
+        } else if (!aIn && bIn) {
+          const t = (near - a.d) / (b.d - a.d);
+          out.push({ d: near, r: a.r + (b.r - a.r) * t, u: a.u + (b.u - a.u) * t });
+          out.push(b);
         }
       }
+      return out;
     }
 
-    ctx.strokeStyle = ws.isMine ? '#493c57' : '#4a3530';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(40, 20, 820, 468);
-    ctx.beginPath(); ctx.moveTo(40, 188); ctx.lineTo(860, 188); ctx.stroke();
+    function proj(c) {
+      return { x: w * 0.5 + (c.r / c.d) * focal, y: h * 0.52 - (c.u / c.d) * focal };
+    }
 
+    function drawQuad(worldPts, fill, stroke, lineW = 1.5) {
+      const clipped = clipPolyNear(worldPts.map(pt => toCam(pt[0], pt[1], pt[2])));
+      if (clipped.length < 3) return false;
+      ctx.beginPath();
+      clipped.forEach((c, idx) => {
+        const sp = proj(c);
+        if (idx === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      });
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW; ctx.stroke(); }
+      return true;
+    }
+
+    // 1. 천장 & 바닥 배경
+    const ceilGrad = ctx.createLinearGradient(0, 0, 0, h * 0.52);
+    ceilGrad.addColorStop(0, ws.isMine ? '#0d0a16' : '#131024');
+    ceilGrad.addColorStop(1, ws.isMine ? '#241b33' : '#2a223b');
+    ctx.fillStyle = ceilGrad;
+    ctx.fillRect(0, 0, w, h * 0.54);
+
+    const floorGrad = ctx.createLinearGradient(0, h * 0.5, 0, h);
+    floorGrad.addColorStop(0, ws.isMine ? '#191321' : '#241a18');
+    floorGrad.addColorStop(1, ws.isMine ? '#2c2238' : '#402f29');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, h * 0.5, w, h * 0.5);
+
+    // 2. 바닥 격자/마루 선
+    ctx.strokeStyle = ws.isMine ? 'rgba(130,118,150,0.2)' : 'rgba(20,12,10,0.34)';
+    ctx.lineWidth = 1.4;
+    for (let y = 188; y <= 488; y += 38) {
+      const c1 = toCam(40, y, 0), c2 = toCam(860, y, 0);
+      const clipped = clipPolyNear([c1, c2]);
+      if (clipped.length >= 2) {
+        const p1 = proj(clipped[0]), p2 = proj(clipped[1]);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+    }
+    for (let x = 40; x <= 860; x += 82) {
+      const c1 = toCam(x, 188, 0), c2 = toCam(x, 488, 0);
+      const clipped = clipPolyNear([c1, c2]);
+      if (clipped.length >= 2) {
+        const p1 = proj(clipped[0]), p2 = proj(clipped[1]);
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+    }
+
+    // 3. 사방 벽면
+    const wallH = 190;
+    const wallColor = ws.isMine ? '#251c33' : '#2e253b';
+    const wallSideColor = ws.isMine ? '#1d1629' : '#241c30';
+    drawQuad([[40, 188, 0], [860, 188, 0], [860, 188, wallH], [40, 188, wallH]], wallColor, '#4a3a59', 2);
+    drawQuad([[40, 488, 0], [40, 188, 0], [40, 188, wallH], [40, 488, wallH]], wallSideColor, '#3f304f', 2);
+    drawQuad([[860, 188, 0], [860, 488, 0], [860, 488, wallH], [860, 188, wallH]], wallSideColor, '#3f304f', 2);
+    drawQuad([[860, 488, 0], [40, 488, 0], [40, 488, wallH], [860, 488, wallH]], wallSideColor, '#3f304f', 2);
+
+    // 4. 창문(도서관) / 랜턴(폐광)
     if (!ws.isMine) {
       const isRain = ws.mode === 'ch1_door';
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(78, 166);
-      ctx.lineTo(78, 86);
-      ctx.arc(150, 86, 72, Math.PI, 0);
-      ctx.lineTo(222, 166);
-      ctx.closePath();
-      const sky = ctx.createLinearGradient(0, 20, 0, 166);
-      if (isRain) { sky.addColorStop(0, '#1f3252'); sky.addColorStop(1, '#3e5470'); }
-      else { sky.addColorStop(0, '#4f71a6'); sky.addColorStop(1, '#9fc2e6'); }
-      ctx.fillStyle = sky;
-      ctx.fill();
-      ctx.clip();
+      drawQuad([[78, 189, 44], [222, 189, 44], [222, 189, 162], [78, 189, 162]], isRain ? '#274269' : '#6f9ed1', '#1a131c', 4);
       if (isRain) {
-        ctx.strokeStyle = 'rgba(170, 214, 255, 0.55)';
-        ctx.lineWidth = 1.6;
-        for (const r of ws.rainDrops) {
-          ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 10, r.y + 26); ctx.stroke();
+        const winC = clipPolyNear([toCam(78, 189, 44), toCam(222, 189, 44), toCam(222, 189, 162), toCam(78, 189, 162)]);
+        if (winC.length >= 3) {
+          ctx.save();
+          ctx.beginPath();
+          winC.forEach((c, i) => { const sp = proj(c); if (i === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y); });
+          ctx.closePath(); ctx.clip();
+          ctx.strokeStyle = 'rgba(195,228,255,0.6)';
+          ctx.lineWidth = 1.6;
+          for (const d of ws.rainDrops) {
+            const rx = 78 + d.x * 144;
+            const rz = 162 - d.y * 118;
+            const a = toCam(rx, 189, rz), b = toCam(rx - 6, 189, rz - 18);
+            if (a.d > near && b.d > near) {
+              const pa = proj(a), pb = proj(b);
+              ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+            }
+          }
+          ctx.restore();
         }
       }
-      ctx.restore();
-      ctx.strokeStyle = '#1f161a';
-      ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(78, 166); ctx.lineTo(78, 86); ctx.arc(150, 86, 72, Math.PI, 0); ctx.lineTo(222, 166); ctx.closePath(); ctx.stroke();
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(150, 16); ctx.lineTo(150, 166); ctx.moveTo(78, 108); ctx.lineTo(222, 108); ctx.stroke();
-
-      const beam = ctx.createLinearGradient(150, 188, 280, 420);
-      beam.addColorStop(0, isRain ? 'rgba(120, 178, 255, 0.16)' : 'rgba(210, 232, 255, 0.18)');
-      beam.addColorStop(1, 'rgba(120, 178, 255, 0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(78, 188); ctx.lineTo(222, 188); ctx.lineTo(350, 420); ctx.lineTo(95, 420);
-      ctx.closePath(); ctx.fill();
-
-      drawWallShelf(ctx, 276, 36, 200, 152);
-      drawWallShelf(ctx, 738, 36, 114, 152);
-      if (isRain) {
-        const flick = Math.sin(ws.time * 13) > 0.92 ? 0.25 : 0.72;
-        ctx.fillStyle = `rgba(235, 245, 255, ${flick})`;
-        ctx.fillRect(360, 22, 190, 8);
+      // 벽면 서가
+      drawQuad([[276, 190, 0], [476, 190, 0], [476, 190, 156], [276, 190, 156]], '#301f1b', '#1b110f', 3);
+      for (let row = 0; row < 3; row++) {
+        const rz = 22 + row * 44;
+        drawQuad([[284, 191, rz], [468, 191, rz], [468, 191, rz + 26], [284, 191, rz + 26]], row % 2 === 0 ? '#7a3f57' : '#3d618f', null);
       }
     } else {
       [210, 520, 790].forEach(lx => {
-        const lg = ctx.createRadialGradient(lx, 112, 4, lx, 112, 85);
-        lg.addColorStop(0, 'rgba(255, 190, 92, 0.5)');
-        lg.addColorStop(1, 'rgba(255, 190, 92, 0)');
-        ctx.fillStyle = lg;
-        ctx.beginPath(); ctx.arc(lx, 112, 85, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffd17a';
-        ctx.beginPath(); ctx.arc(lx, 112, 7 + Math.sin(ws.time * 6 + lx) * 1, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#4f3a31'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(lx, 120); ctx.lineTo(lx, 146); ctx.stroke();
+        const c = toCam(lx, 192, 128);
+        if (c.d > near) {
+          const sp = proj(c);
+          const rr = Math.max(8, (64 / c.d) * focal);
+          const lg = ctx.createRadialGradient(sp.x, sp.y, 2, sp.x, sp.y, rr);
+          lg.addColorStop(0, 'rgba(255,204,108,0.68)');
+          lg.addColorStop(1, 'rgba(255,152,64,0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, rr, 0, Math.PI * 2); ctx.fill();
+        }
       });
-      ctx.strokeStyle = 'rgba(130, 190, 255, 0.45)';
-      ctx.lineWidth = 2;
-      for (const r of ws.rainDrops.slice(0, 8)) {
-        ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x, r.y + 10); ctx.stroke();
-      }
     }
 
+    // 5. 목표 문 (북쪽 벽)
     const d = ws.door;
-    const pulse = 0.5 + 0.5 * Math.sin(ws.time * 3.8);
-    const doorGlow = ctx.createRadialGradient(d.x, d.y - 36, 12, d.x, d.y - 36, 128 + pulse * 14);
-    doorGlow.addColorStop(0, ws.isMine ? 'rgba(103, 183, 255, 0.42)' : (ws.mode === 'ch2_door' ? 'rgba(240, 200, 105, 0.42)' : 'rgba(103, 183, 255, 0.45)'));
-    doorGlow.addColorStop(1, 'rgba(103, 183, 255, 0)');
-    ctx.fillStyle = doorGlow;
-    ctx.beginPath(); ctx.ellipse(d.x, d.y - 20, 126, 124, 0, 0, Math.PI * 2); ctx.fill();
-
     const dx0 = d.x - d.w / 2;
-    const dy0 = d.y - d.h;
-    ctx.fillStyle = ws.isMine ? '#3b3c4d' : '#4a2e22';
-    ctx.strokeStyle = ws.isMine ? '#1d1d26' : '#24140e';
-    ctx.lineWidth = 6;
-    ctx.fillRect(dx0, dy0, d.w, d.h);
-    ctx.strokeRect(dx0, dy0, d.w, d.h);
+    const dx1 = d.x + d.w / 2;
+    const pulse = 0.5 + 0.5 * Math.sin(ws.time * 3.8);
+    const doorFill = ws.isMine ? '#3e4157' : '#523226';
+    const doorTrim = ws.nearDoor ? '#ffe8a3' : (ws.isMine ? '#67b7ff' : '#f0c869');
+    drawQuad([[dx0 - 6, 189, 0], [dx1 + 6, 189, 0], [dx1 + 6, 189, d.h + 6], [dx0 - 6, 189, d.h + 6]], '#1c120f', doorTrim, ws.nearDoor ? 3.5 : 2);
+    drawQuad([[dx0, 190, 0], [dx1, 190, 0], [dx1, 190, d.h], [dx0, 190, d.h]], doorFill, doorTrim, 2);
 
-    if (ws.isMine) {
-      ctx.strokeStyle = '#67b7ff';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(dx0 + 10, dy0 + 12, d.w - 20, d.h - 22);
-      ctx.fillStyle = '#ffe8a3';
-      ctx.font = 'bold 20px "Noto Sans KR", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('B2', d.x, dy0 + 48);
-    } else {
-      ctx.strokeStyle = '#694333';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(dx0 + 13, dy0 + 14, d.w - 26, 48);
-      ctx.strokeRect(dx0 + 13, dy0 + 72, d.w - 26, 48);
-    }
-    ctx.fillStyle = `rgba(240, 200, 105, ${0.7 + 0.3 * pulse})`;
-    ctx.beginPath(); ctx.arc(d.knobX, d.knobY, 7 + pulse * 1.6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#6b4d12'; ctx.lineWidth = 2; ctx.stroke();
-
-    const distStart = Math.hypot(ws.player.x - d.x, ws.player.y - (d.y + 18));
-    if (distStart > 95) {
-      ctx.save();
-      ctx.setLineDash([8, 12]);
-      ctx.lineDashOffset = -ws.time * 28;
-      ctx.strokeStyle = `rgba(240, 200, 105, ${Math.min(0.45, distStart / 600)})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(116, 412);
-      ctx.quadraticCurveTo(420, 440, 620, 320);
-      ctx.quadraticCurveTo(662, 275, d.x, d.y + 20);
-      ctx.stroke();
-      ctx.restore();
+    // 황동 문고리 / B2 표지판
+    const knobC = toCam(d.knobX, 193, 62);
+    if (knobC.d > near) {
+      const kp = proj(knobC);
+      const kr = Math.max(4, (7 / knobC.d) * focal);
+      ctx.fillStyle = `rgba(255,224,130,${0.4 + 0.3 * pulse})`;
+      ctx.beginPath(); ctx.arc(kp.x, kp.y, kr * 2.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ws.isMine ? '#67b7ff' : '#ffd97a';
+      ctx.beginPath(); ctx.arc(kp.x, kp.y, kr, 0, Math.PI * 2); ctx.fill();
     }
 
-    ctx.strokeStyle = ws.nearDoor ? `rgba(255, 232, 163, ${0.65 + 0.35 * pulse})` : `rgba(103, 183, 255, ${0.28 + 0.2 * pulse})`;
-    ctx.lineWidth = ws.nearDoor ? 3.5 : 2;
+    // 6. 실내 장애물 (깊이순 정렬 후 1인칭 렌더링)
+    const sortedObs = ws.obstacles
+      .map(o => ({ o, dist: Math.hypot((o.x + o.w * 0.5) - p.x, (o.y + o.h * 0.5) - p.y) }))
+      .sort((a, b) => b.dist - a.dist);
+
+    for (const { o } of sortedObs) {
+      const oh = o.kind === 'shelf' ? 148 : (o.kind === 'cart' ? 78 : 54);
+      const strokeC = ws.isMine ? '#1c1524' : '#1b110e';
+
+      // 중앙 독립형 3D 책장 세부 디테일 (두툼한 목재 프레임 · 선반 앞턱 · 입체 책등 · 금박 띠)
+      if (o.kind === 'shelf') {
+        const shelfColors = ['#8a344c', '#315987', '#a87d28', '#336b61', '#634082', '#944f39', '#4a6b44'];
+        const depth = 16; // 책등이 선반 밖으로 돌출되는 두께
+
+        // 상단 왕관 몰딩 (두께감 부여)
+        drawQuad([[o.x - 5, o.y - 5, oh - 10], [o.x + o.w + 5, o.y - 5, oh - 10], [o.x + o.w + 5, o.y - 5, oh + 5], [o.x - 5, o.y - 5, oh + 5]], '#52342a', strokeC, 1.3);
+        drawQuad([[o.x - 5, o.y + o.h + 5, oh - 10], [o.x + o.w + 5, o.y + o.h + 5, oh - 10], [o.x + o.w + 5, o.y + o.h + 5, oh + 5], [o.x - 5, o.y + o.h + 5, oh + 5]], '#52342a', strokeC, 1.3);
+        drawQuad([[o.x - 5, o.y - 5, oh + 5], [o.x + o.w + 5, o.y - 5, oh + 5], [o.x + o.w + 5, o.y + o.h + 5, oh + 5], [o.x - 5, o.y + o.h + 5, oh + 5]], '#684336', strokeC, 1.3);
+
+        // 양옆 긴 면(서쪽/동쪽)에 깊은 선반과 입체 책등 블록 배치
+        [
+          { faceX: o.x, outDir: -1 },
+          { faceX: o.x + o.w, outDir: 1 }
+        ].forEach(({ faceX, outDir }, fIdx) => {
+          const xOuter = faceX + outDir * depth;
+          // 두꺼운 수직 측판(기둥)
+          drawQuad([[faceX, o.y, 0], [xOuter, o.y, 0], [xOuter, o.y, oh], [faceX, o.y, oh]], '#3b251f', strokeC, 1.1);
+          drawQuad([[faceX, o.y + o.h, 0], [xOuter, o.y + o.h, 0], [xOuter, o.y + o.h, oh], [faceX, o.y + o.h, oh]], '#3b251f', strokeC, 1.1);
+          // 선반 안쪽 리세스(깊이감)
+          drawQuad([[faceX + outDir * 2, o.y + 8, 8], [faceX + outDir * 2, o.y + o.h - 8, 8], [faceX + outDir * 2, o.y + o.h - 8, oh - 10], [faceX + outDir * 2, o.y + 8, oh - 10]], '#140c0a', null);
+
+          for (let row = 0; row < 4; row++) {
+            const rz = 14 + row * 31;
+            // 선반 판자(윗면 + 앞턱)
+            drawQuad([[faceX, o.y + 2, rz], [xOuter, o.y + 2, rz], [xOuter, o.y + o.h - 2, rz], [faceX, o.y + o.h - 2, rz]], '#5c3c30', '#1c110e', 0.9);
+            drawQuad([[xOuter, o.y + 2, rz - 5], [xOuter, o.y + o.h - 2, rz - 5], [xOuter, o.y + o.h - 2, rz], [xOuter, o.y + 2, rz]], '#422a21', '#1c110e', 0.9);
+
+            let by = o.y + 9;
+            let bIdx = row * 9 + fIdx * 5;
+            while (by < o.y + o.h - 14) {
+              const bw = 7 + ((bIdx * 3) % 5);
+              if (by + bw > o.y + o.h - 8) break;
+              if ((bIdx % 11) === 4) { by += 9; bIdx++; continue; }
+              const bh = 16 + ((bIdx * 5 + row * 2) % 9);
+              const bDepth = depth - (1 + (bIdx % 3));
+              const bxFront = faceX + outDir * bDepth;
+              const col = shelfColors[bIdx % shelfColors.length];
+
+              // 책등 정면 + 옆면(두께) + 윗면(페이지 단면)
+              drawQuad([[bxFront, by, rz], [bxFront, by + bw, rz], [bxFront, by + bw, rz + bh], [bxFront, by, rz + bh]], col, 'rgba(18,10,10,0.72)', 0.9);
+              drawQuad([[faceX + outDir * 2, by, rz], [bxFront, by, rz], [bxFront, by, rz + bh], [faceX + outDir * 2, by, rz + bh]], 'rgba(0,0,0,0.34)', null);
+              drawQuad([[faceX + outDir * 2, by + bw, rz], [bxFront, by + bw, rz], [bxFront, by + bw, rz + bh], [faceX + outDir * 2, by + bw, rz + bh]], 'rgba(255,244,218,0.22)', null);
+              drawQuad([[faceX + outDir * 2, by, rz + bh], [bxFront, by, rz + bh], [bxFront, by + bw, rz + bh], [faceX + outDir * 2, by + bw, rz + bh]], '#efe6d2', null);
+
+              if (bIdx % 2 === 0) {
+                const bz = rz + bh - 5.2;
+                drawQuad([[bxFront + outDir * 0.6, by + 0.8, bz], [bxFront + outDir * 0.6, by + bw - 0.8, bz], [bxFront + outDir * 0.6, by + bw - 0.8, bz + 1.6], [bxFront + outDir * 0.6, by + 0.8, bz + 1.6]], 'rgba(255,228,150,0.84)', null);
+              }
+              by += bw + 1.4;
+              bIdx++;
+            }
+          }
+        });
+      } else {
+        const bodyFill = o.kind === 'table' ? '#634332' : (o.kind === 'cart' ? '#565973' : '#694d38');
+        const topFill = o.kind === 'table' ? '#7d5640' : (o.kind === 'cart' ? '#6c708f' : '#806048');
+        drawQuad([[o.x, o.y, 0], [o.x + o.w, o.y, 0], [o.x + o.w, o.y, oh], [o.x, o.y, oh]], bodyFill, strokeC, 1.4);
+        drawQuad([[o.x, o.y + o.h, 0], [o.x + o.w, o.y + o.h, 0], [o.x + o.w, o.y + o.h, oh], [o.x, o.y + o.h, oh]], bodyFill, strokeC, 1.4);
+        drawQuad([[o.x, o.y, 0], [o.x, o.y + o.h, 0], [o.x, o.y + o.h, oh], [o.x, o.y, oh]], bodyFill, strokeC, 1.4);
+        drawQuad([[o.x + o.w, o.y, 0], [o.x + o.w, o.y + o.h, 0], [o.x + o.w, o.y + o.h, oh], [o.x + o.w, o.y, oh]], bodyFill, strokeC, 1.4);
+        drawQuad([[o.x, o.y, oh], [o.x + o.w, o.y, oh], [o.x + o.w, o.y + o.h, oh], [o.x, o.y + o.h, oh]], topFill, strokeC, 1.4);
+      }
+    }
+
+    // 7. 1인칭 조준점 (문 가까우면 골드 강조)
+    const cx = w * 0.5, cy = h * 0.52;
+    ctx.strokeStyle = ws.nearDoor ? '#ffe8a3' : 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = ws.nearDoor ? 2.4 : 1.5;
     ctx.beginPath();
-    ctx.ellipse(d.x, d.y + 18, ws.nearDoor ? 48 : 38, ws.nearDoor ? 18 : 13, 0, 0, Math.PI * 2);
+    ctx.arc(cx, cy, ws.nearDoor ? 8 : 5, 0, Math.PI * 2);
     ctx.stroke();
 
-    if (ws.target) {
-      ctx.strokeStyle = `rgba(240, 200, 105, ${0.55 + 0.35 * Math.sin(ws.time * 8)})`;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.ellipse(ws.target.x, ws.target.y, 18 + Math.sin(ws.time * 8) * 4, 8, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    for (const dr of ws.drips) {
-      ctx.fillStyle = `rgba(145, 200, 255, ${(dr.life / dr.maxLife) * 0.32})`;
-      ctx.beginPath(); ctx.ellipse(dr.x, dr.y, dr.r * 1.4, dr.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
-    }
-
-    const drawList = ws.obstacles.map(o => ({ y: o.y + o.h, draw: () => drawWalkObstacle(ctx, o, ws.time) }));
-    drawList.push({ y: ws.player.y, draw: () => drawWalkPlayer(ctx, ws) });
-    drawList.sort((a, b) => a.y - b.y);
-    for (const item of drawList) item.draw();
-
-    for (const m of ws.motes) {
-      const a = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(ws.time * m.spd + m.phase));
-      ctx.fillStyle = m.x > 570 && m.y < 210 ? `rgba(255, 236, 170, ${a})` : `rgba(210, 224, 255, ${a * 0.6})`;
-      ctx.beginPath();
-      ctx.arc(m.x + Math.sin(ws.time * 0.8 + m.phase) * 6, m.y + Math.cos(ws.time * 0.6 + m.phase) * 4, m.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (ws.nearDoor && !ws.completed) {
-      const label = `${ws.interactLabel} [Space / 클릭]`;
-      ctx.font = 'bold 13px "Noto Sans KR", sans-serif';
-      const tw = ctx.measureText(label).width + 24;
-      const bx = d.x - tw / 2;
-      const by = dy0 - 34 + Math.sin(ws.time * 5) * 3;
-      ctx.fillStyle = 'rgba(18, 18, 44, 0.94)';
-      ctx.strokeStyle = '#ffe8a3';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(bx, by, tw, 28, 10);
-      else ctx.rect(bx, by, tw, 28);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffe8a3';
-      ctx.textAlign = 'center';
-      ctx.fillText(label, d.x, by + 18);
-    }
-
-    ctx.restore();
-  }
-
-  function drawWallShelf(ctx, x, y, w, h) {
-    ctx.fillStyle = '#2c1e1a';
-    ctx.strokeStyle = '#18100d';
-    ctx.lineWidth = 4;
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeRect(x, y, w, h);
-    const colors = ['#8c3b5c', '#3d6196', '#c9942c', '#507a7a', '#6f4c85', '#9e5a44'];
-    for (let row = 0; row < 3; row++) {
-      const sy = y + 48 + row * 46;
-      ctx.fillStyle = '#4f362c';
-      ctx.fillRect(x + 6, sy, w - 12, 8);
-      let bx = x + 10;
-      let idx = row * 3;
-      while (bx + 14 < x + w - 10) {
-        const bw = 9 + ((idx * 5) % 6);
-        const bh = 26 + ((idx * 7) % 12);
-        ctx.fillStyle = colors[idx % colors.length];
-        ctx.fillRect(bx, sy - bh, bw, bh);
-        bx += bw + 3;
-        idx++;
-      }
-    }
-  }
-
-  function drawWalkObstacle(ctx, o, t) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-    ctx.fillRect(o.x - 4, o.y + o.h - 10, o.w + 8, 16);
-
-    if (o.kind === 'table') {
-      ctx.fillStyle = '#4a3022';
-      ctx.fillRect(o.x + 12, o.y + o.h - 24, 12, 24);
-      ctx.fillRect(o.x + o.w - 24, o.y + o.h - 24, 12, 24);
-      ctx.fillStyle = '#63412d';
-      ctx.strokeStyle = '#291a12';
-      ctx.lineWidth = 3;
-      ctx.fillRect(o.x, o.y, o.w, o.h - 18);
-      ctx.strokeRect(o.x, o.y, o.w, o.h - 18);
-      ctx.fillStyle = '#e8dfc8';
-      ctx.fillRect(o.x + 24, o.y + 12, 34, 22);
-      ctx.fillStyle = '#8c3b5c';
-      ctx.fillRect(o.x + 114, o.y + 14, 30, 18);
-      const glow = ctx.createRadialGradient(o.x + 84, o.y + 18, 4, o.x + 84, o.y + 18, 52);
-      glow.addColorStop(0, `rgba(255, 224, 140, ${0.32 + Math.sin(t * 2) * 0.05})`);
-      glow.addColorStop(1, 'rgba(255, 224, 140, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(o.x + 84, o.y + 18, 52, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f0c869';
-      ctx.beginPath(); ctx.arc(o.x + 84, o.y + 18, 7, 0, Math.PI * 2); ctx.fill();
-    } else if (o.kind === 'shelf') {
-      ctx.fillStyle = '#33221d';
-      ctx.strokeStyle = '#19100e';
-      ctx.lineWidth = 3;
-      ctx.fillRect(o.x, o.y - 44, o.w, o.h + 44);
-      ctx.strokeRect(o.x, o.y - 44, o.w, o.h + 44);
-      ctx.fillStyle = '#52382f';
-      for (let sy = o.y - 22; sy < o.y + o.h - 10; sy += 28) {
-        ctx.fillRect(o.x + 6, sy, o.w - 12, 6);
-        ctx.fillStyle = '#9c5266'; ctx.fillRect(o.x + 8, sy - 16, 10, 16);
-        ctx.fillStyle = '#477099'; ctx.fillRect(o.x + 21, sy - 18, 11, 18);
-        ctx.fillStyle = '#c49635'; ctx.fillRect(o.x + 35, sy - 14, 10, 14);
-        ctx.fillStyle = '#52382f';
-      }
-    } else if (o.kind === 'crate') {
-      ctx.fillStyle = '#523b2c';
-      ctx.strokeStyle = '#241811';
-      ctx.lineWidth = 3;
-      ctx.fillRect(o.x, o.y - 16, o.w, o.h + 16);
-      ctx.strokeRect(o.x, o.y - 16, o.w, o.h + 16);
-      ctx.strokeStyle = '#735642';
-      ctx.beginPath(); ctx.moveTo(o.x + 8, o.y - 6); ctx.lineTo(o.x + o.w - 8, o.y + o.h - 8); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(o.x + o.w - 8, o.y - 6); ctx.lineTo(o.x + 8, o.y + o.h - 8); ctx.stroke();
-    } else if (o.kind === 'cart') {
-      ctx.fillStyle = '#474759';
-      ctx.strokeStyle = '#1f1f29';
-      ctx.lineWidth = 3;
-      ctx.fillRect(o.x, o.y - 14, o.w, o.h + 14);
-      ctx.strokeRect(o.x, o.y - 14, o.w, o.h + 14);
-      ctx.fillStyle = '#2d2d3b';
-      ctx.fillRect(o.x + 8, o.y - 4, o.w - 16, o.h - 14);
-      ctx.fillStyle = '#67b7ff';
-      ctx.globalAlpha = 0.25;
-      ctx.fillRect(o.x + 12, o.y + 4, 24, 16);
-      ctx.globalAlpha = 1;
-    }
-  }
-
-  function drawWalkPlayer(ctx, ws) {
-    const p = ws.player;
-    const bob = p.moving ? Math.abs(Math.sin(p.phase)) * 4.2 : Math.sin(ws.time * 2.6) * 1.4;
-    const swing = p.moving ? Math.sin(p.phase) * 6.5 : 0;
-
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, 17, 7, 0, 0, Math.PI * 2); ctx.fill();
-
-    if (ws.mode !== 'ch1_door') {
-      ctx.strokeStyle = 'rgba(255, 224, 140, 0.48)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, 24, 10, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-
+    // 8. 우측 상단 미니맵
+    const mmW = 132, mmH = 78;
+    const mmX = w - mmW - 16, mmY = 82;
+    const sx = mmW / WALK_WORLD_W, sy = mmH / WALK_WORLD_H;
     ctx.save();
-    ctx.translate(p.x, p.y - bob);
-
-    // 펄럭이는 붉은 리본 / 머플러 끝자락 (애니메이션 생동감)
-    const scarfDir = p.facing === 'left' ? 1 : -1;
-    const scarfWave = Math.sin(ws.time * 5 + p.phase) * 3;
-    ctx.fillStyle = '#cf4462';
-    ctx.strokeStyle = '#24101d';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(scarfDir * 4, -34);
-    ctx.quadraticCurveTo(scarfDir * 16, -28 + scarfWave, scarfDir * 22, -20 + scarfWave);
-    ctx.lineTo(scarfDir * 16, -17 + scarfWave);
-    ctx.quadraticCurveTo(scarfDir * 10, -24, scarfDir * 2, -29);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // 다리 (부츠/로퍼)
-    ctx.strokeStyle = '#1b1d33';
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(-6 - swing * 0.55, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(6, -12); ctx.lineTo(6 + swing * 0.55, 0); ctx.stroke();
-
-    // 블레이저 코트 (셀 외곽선 & 금색 단추)
-    ctx.fillStyle = '#213361';
-    ctx.strokeStyle = '#121526';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(-14.5, -36, 29, 26, 8);
-    else ctx.rect(-14.5, -36, 29, 26);
-    ctx.fill();
-    ctx.stroke();
-    if (p.facing !== 'up') {
-      ctx.fillStyle = '#fff9f0';
-      ctx.beginPath(); ctx.moveTo(-6, -36); ctx.lineTo(0, -24); ctx.lineTo(6, -36); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#d94865';
-      ctx.beginPath(); ctx.moveTo(-2, -32); ctx.lineTo(2, -32); ctx.lineTo(3, -24); ctx.lineTo(0, -20); ctx.lineTo(-3, -24); ctx.closePath(); ctx.fill();
-    }
-
-    // 우산 / 은빛 지휘봉 소품
-    const side = p.facing === 'left' ? -1 : 1;
-    if (ws.mode === 'ch1_door') {
-      ctx.strokeStyle = '#79a8e0';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.moveTo(side * 12, -22); ctx.lineTo(side * 25, -45); ctx.stroke();
-      ctx.strokeStyle = '#e0eeff';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(side * 21, -38); ctx.lineTo(side * 30, -35); ctx.stroke();
-    } else {
-      ctx.strokeStyle = '#f0f5ff';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(side * 13, -24); ctx.lineTo(side * 26, -47); ctx.stroke();
-      ctx.fillStyle = '#ffe8a3';
-      ctx.beginPath(); ctx.arc(side * 26, -47, 4.4, 0, Math.PI * 2); ctx.fill();
-    }
-    // 황금 노트 가방
-    ctx.fillStyle = '#f0c869';
-    ctx.strokeStyle = '#5c3c0c';
-    ctx.lineWidth = 1.6;
-    ctx.fillRect(-side * 16 - 4, -24, 9.5, 12.5);
-    ctx.strokeRect(-side * 16 - 4, -24, 9.5, 12.5);
-
-    // 치비 애니 얼굴 (살짝 갸름한 턱과 볼터치)
-    ctx.fillStyle = '#ffe8d6';
-    ctx.strokeStyle = '#5c3d35';
+    ctx.fillStyle = 'rgba(12, 12, 28, 0.72)';
+    ctx.strokeStyle = 'rgba(240, 200, 105, 0.52)';
     ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(0, -50, 15.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 뒷머리 / 옆머리 볼륨
-    ctx.fillStyle = '#252d52';
-    ctx.strokeStyle = '#121526';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    if (p.facing === 'up') {
-      ctx.arc(0, -50, 16.5, 0, Math.PI * 2);
-    } else {
-      ctx.arc(0, -53, 16.8, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.fillRect(mmX, mmY, mmW, mmH);
+    ctx.strokeRect(mmX, mmY, mmW, mmH);
+    ctx.fillStyle = 'rgba(120, 100, 150, 0.45)';
+    for (const o of ws.obstacles) {
+      ctx.fillRect(mmX + o.x * sx, mmY + o.y * sy, o.w * sx, o.h * sy);
     }
-    ctx.fill();
-    ctx.stroke();
-
-    if (p.facing !== 'up') {
-      const ex = p.facing === 'left' ? -3.2 : (p.facing === 'right' ? 3.2 : 0);
-      // 핑크 볼터치
-      ctx.fillStyle = 'rgba(245, 130, 154, 0.42)';
-      ctx.beginPath(); ctx.ellipse(-7.8 + ex, -44.2, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(7.8 + ex, -44.2, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
-      // 초롱초롱한 치비 눈 + 화이트 하이라이트
-      [-5.2 + ex, 5.2 + ex].forEach(ox => {
-        ctx.fillStyle = '#1b2038';
-        ctx.beginPath(); ctx.ellipse(ox, -47.2, 2.7, 3.6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#7cb3ff';
-        ctx.beginPath(); ctx.ellipse(ox, -46.0, 1.8, 1.4, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(ox - 0.9, -48.6, 1.25, 0, Math.PI * 2); ctx.fill();
-      });
-      // 층진 앞머리
-      ctx.fillStyle = '#252d52';
-      ctx.beginPath();
-      ctx.moveTo(-15.5, -52);
-      ctx.quadraticCurveTo(-8, -66, 0, -66);
-      ctx.quadraticCurveTo(8, -66, 15.5, -52);
-      ctx.lineTo(10, -56);
-      ctx.lineTo(4, -50);
-      ctx.lineTo(-1, -56);
-      ctx.lineTo(-6, -50);
-      ctx.lineTo(-11, -56);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // 머리카락 광택 아크 (애니 천사링)
-    ctx.strokeStyle = 'rgba(255, 236, 184, 0.56)';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(0, -53, 12.2, Math.PI * 1.18, Math.PI * 1.82);
-    ctx.stroke();
-
-    if (G.playerName) {
-      ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(18, 16, 40, 0.86)';
-      const nw = ctx.measureText(G.playerName).width + 16;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(-nw / 2, -88, nw, 20, 10);
-      else ctx.rect(-nw / 2, -88, nw, 20);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 224, 148, 0.72)';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-      ctx.fillStyle = '#ffe8a3';
-      ctx.fillText(G.playerName, 0, -74);
-    }
+    ctx.fillStyle = ws.nearDoor ? '#ffe8a3' : '#67b7ff';
+    ctx.fillRect(mmX + (d.x - d.w / 2) * sx, mmY + (d.y - 6) * sy, d.w * sx, 6);
+    const px = mmX + p.x * sx, py = mmY + p.y * sy;
+    ctx.strokeStyle = 'rgba(255, 232, 163, 0.8)';
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(p.yaw) * 14, py + Math.sin(p.yaw) * 14); ctx.stroke();
+    ctx.fillStyle = '#fffdf5';
+    ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
   /* =========================================================
-     8. 턴제 문장 전투 (무색의 포식자 & 대공백의 수호자)
+     8. 턴제 문장 전투 (제1장 무색의 포식자 · 제5장 대공백의 수호자)
      ========================================================= */
   function startBattle(bossKey) {
     const isBoss2 = bossKey === 'boss2';
     battleState = {
       key: bossKey,
       name: isBoss2 ? '대공백의 수호자' : '무색의 포식자',
-      hp: 100,
-      maxHp: 100,
-      collapse: 68,
-      turn: 0
+      hp: isBoss2 ? 120 : 100,
+      maxHp: isBoss2 ? 120 : 100,
+      collapse: isBoss2 ? 68 : 0,
+      bonusDmg: 0,
+      guard: false
     };
-    document.getElementById('bossTitle').textContent = battleState.name;
-    document.getElementById('bossSubWrap').style.display = isBoss2 ? 'block' : 'none';
-    showMission(isBoss2 ? '[전집 봉인]으로 대공백의 수호자를 묶어라' : '[각주 고정] 문장을 선택해 공백을 채워라');
-    updateBattleHUD();
-    renderBattleChoices();
+    if (G.mp < 10) G.mp = Math.min(G.maxMp, 15);
+    renderBattleUI();
     document.getElementById('battleOverlay').classList.add('show');
+    showMission(`${battleState.name}의 공백을 문장으로 정화하세요`);
   }
 
-  function updateBattleHUD() {
+  function renderBattleUI() {
     if (!battleState) return;
-    const pct = Math.max(0, (battleState.hp / battleState.maxHp) * 100);
+    document.getElementById('bossTitle').textContent = battleState.name;
     document.getElementById('bossHpLabel').textContent = `공백 HP ${battleState.hp} / ${battleState.maxHp}`;
-    document.getElementById('bossHpFill').style.width = `${pct}%`;
-    document.getElementById('bossCollapseText').textContent = `${battleState.collapse}%`;
-    document.getElementById('bossCollapseFill').style.width = `${battleState.collapse}%`;
-  }
+    document.getElementById('bossHpFill').style.width = `${Math.max(0, (battleState.hp / battleState.maxHp) * 100)}%`;
+    const subWrap = document.getElementById('bossSubWrap');
+    if (battleState.key === 'boss2') {
+      subWrap.style.display = 'block';
+      document.getElementById('bossCollapseText').textContent = `${battleState.collapse}%`;
+      document.getElementById('bossCollapseFill').style.width = `${Math.max(0, Math.min(100, battleState.collapse))}%`;
+    } else {
+      subWrap.style.display = 'none';
+    }
 
-  function renderBattleChoices() {
     const wrap = document.getElementById('battleChoices');
     wrap.innerHTML = '';
-    const isBoss2 = battleState.key === 'boss2';
-    const steps = isBoss2
-      ? [
-          {
-            label: '“먼저 떨어진 빗방울이 나중 걸 잡아먹고 빨라졌다.” [메모 소환]',
-            dmg: 35,
-            cost: 8,
-            collapse: 40,
-            msg: '사소한 문장들이 톱니바퀴를 휘감으며 대공백을 붙잡기 시작했다!',
-            note: '먼저 떨어진 빗방울이 나중 걸 잡아먹고 빨라졌다.'
-          },
-          {
-            label: '“쓸모없는 문장은 없어. 내가 아직 안 읽었을 뿐이지.” [전집 봉인]',
-            dmg: 35,
-            cost: 8,
-            collapse: 16,
-            msg: '수천 개의 기록이 은하수처럼 쏟아지며 백지 거인을 결박했다!',
-            note: '쓸모없는 문장은 없어. 내가 아직 안 읽었을 뿐이지.'
-          },
-          {
-            label: '“지우개 가루가 책상 끝에서 은하수처럼 뭉쳤다.” [삼중 서사 공명]',
-            dmg: 40,
-            cost: 9,
-            collapse: 0,
-            msg: '루나와 카이의 마력이 맞물리며 삼중 서사 공명이 폭발했다!',
-            note: '지우개 가루가 책상 끝에서 은하수처럼 뭉쳤다.'
-          }
-        ]
-      : [
-          {
-            label: '“작은 참새가 젖은 깃털을 털고 다시 날아올랐다.” [각주 고정 · 10 MP]',
-            dmg: 55,
-            cost: 10,
-            msg: '금빛 활자가 사슬처럼 뻗어 나가 검은 촉수를 단단히 묶었다! (채도 복원 +24)',
-            note: '작은 참새가 젖은 깃털을 털고 다시 날아올랐다.'
-          },
-          {
-            label: '“빛은 언제나 가장 어두운 줄 끝에서 번진다.” [이중 서사 공명 · 5 MP]',
-            dmg: 55,
-            cost: 5,
-            msg: '루나의 붉은 마법진과 공명하며 백색 파동이 무색의 포식자를 정화했다!',
-            note: '빛은 언제나 가장 어두운 줄 끝에서 번진다.'
-          }
-        ];
-
-    const step = steps[battleState.turn];
-    if (!step) { finishBattle(); return; }
-
-    const b = document.createElement('button');
-    b.className = 'choice-btn btn-gold';
-    b.textContent = step.label;
-    b.onclick = () => {
-      audio.sfxSlash();
-      triggerShake();
-      G.mp = Math.max(0, G.mp - step.cost);
-      if (step.note && !G.notes.includes(step.note)) G.notes.push(step.note);
-      battleState.hp = Math.max(0, battleState.hp - step.dmg);
-      if (step.collapse !== undefined) battleState.collapse = step.collapse;
-      battleState.turn++;
-      updateHUD();
-      updateBattleHUD();
-      document.getElementById('vnText').textContent = step.msg;
-      toast(step.msg);
-      if (battleState.hp <= 0 || battleState.turn >= steps.length) {
-        setTimeout(finishBattle, 420);
-      } else {
-        renderBattleChoices();
+    const isB2 = battleState.key === 'boss2';
+    const actions = [
+      {
+        label: isB2 ? '[전집 봉인] 모든 기록으로 덮어쓰기 (MP 10)' : '[각주 고정] 참새의 문장으로 묶기 (MP 10)',
+        primary: true,
+        run: () => {
+          if (G.mp < 10) { toast('MP가 부족합니다! 관찰/방벽으로 마력을 회복하세요.'); return; }
+          G.mp -= 10;
+          const dmg = (isB2 ? 42 : 38) + battleState.bonusDmg;
+          battleState.bonusDmg = 0;
+          battleState.hp = Math.max(0, battleState.hp - dmg);
+          if (isB2) battleState.collapse = Math.max(0, battleState.collapse - 24);
+          audio.sfxSlash(); triggerShake();
+          toast(`문장 공명 성공! 공백 HP -${dmg}`);
+        }
+      },
+      {
+        label: isB2 ? '[동료 연계] 루나·카이 삼중 공명 (MP 8)' : '[동료 연계] 루나의 붉은 마법진 합공 (MP 8)',
+        run: () => {
+          if (G.mp < 8) { toast('MP가 부족합니다!'); return; }
+          G.mp -= 8;
+          const dmg = (isB2 ? 36 : 32) + battleState.bonusDmg;
+          battleState.bonusDmg = 0;
+          battleState.hp = Math.max(0, battleState.hp - dmg);
+          if (isB2) battleState.collapse = Math.max(0, battleState.collapse - 18);
+          audio.sfxChime();
+          toast(`연계 공명! 공백 HP -${dmg}`);
+        }
+      },
+      {
+        label: '[문장 방벽] 여백을 펼쳐 충격 흡수 (MP +6)',
+        run: () => {
+          G.mp = Math.min(G.maxMp, G.mp + 6);
+          battleState.guard = true;
+          audio.sfxPing();
+          toast('문장 방벽 전개! MP +6 회복');
+        }
+      },
+      {
+        label: '[행간 읽기] 다음 공격 피해 +18 · MP +5',
+        run: () => {
+          G.mp = Math.min(G.maxMp, G.mp + 5);
+          battleState.bonusDmg += 18;
+          audio.sfxPing();
+          toast('공백의 틈을 읽어냈다! 다음 피해 +18');
+        }
       }
-    };
-    wrap.appendChild(b);
+    ];
 
-    const guard = document.createElement('button');
-    guard.className = 'choice-btn';
-    guard.textContent = '주변 상황 관찰 (MP +3)';
-    guard.onclick = () => {
-      audio.sfxPing();
-      G.mp = Math.min(G.maxMp, G.mp + 3);
-      updateHUD();
-      toast('숨을 고르며 마력을 조금 회복했습니다.');
-    };
-    wrap.appendChild(guard);
-  }
-
-  function finishBattle() {
-    battleState = null;
-    document.getElementById('battleOverlay').classList.remove('show');
-    waitingAction = false;
-    showMission('');
-    audio.sfxChime();
-    nextBeat();
+    actions.forEach(a => {
+      const b = document.createElement('button');
+      b.className = 'choice-btn ' + (a.primary ? 'btn-gold' : '');
+      b.textContent = a.label;
+      b.onclick = () => {
+        if (!battleState) return;
+        a.run();
+        updateHUD();
+        if (battleState.hp <= 0) {
+          document.getElementById('battleOverlay').classList.remove('show');
+          battleState = null;
+          waitingAction = false;
+          showMission('');
+          audio.sfxLevelUp();
+          nextBeat();
+          return;
+        }
+        renderBattleUI();
+      };
+      wrap.appendChild(b);
+    });
   }
 
   /* =========================================================
-     9. 리듬 미니게임 전투 (침묵의 메트로놈)
+     9. 리듬 미니게임 (제9장 침묵의 메트로놈)
      ========================================================= */
-  function stopRhythmGame() {
-    if (rhythmState && rhythmState._loop) {
-      clearInterval(rhythmState._loop);
-    }
-    if (rhythmState && rhythmState.rafId) {
-      cancelAnimationFrame(rhythmState.rafId);
-    }
-    rhythmState = null;
-    const ov = document.getElementById('rhythmOverlay');
-    if (ov) ov.classList.remove('show');
-    document.querySelectorAll('.fall-note').forEach(n => n.remove());
-  }
-
   function startRhythmGame() {
     stopRhythmGame();
-    document.getElementById('rhythmOverlay').classList.add('show');
-    document.getElementById('btnRhythmClear').style.display = 'none';
-    document.getElementById('rhythmFeedback').textContent = 'D / F / J 키 또는 레인을 박자에 맞춰 누르세요!';
-    showMission('오선지 리듬에 맞춰 공명 100%를 채우세요');
-
     rhythmState = {
       progress: 0,
       combo: 0,
-      notes: [],
-      nextId: 1,
-      spawnAcc: 0,
-      lastTime: performance.now(),
       done: false,
+      notes: [],
+      spawnTimer: null,
       rafId: null,
-      _loop: null
+      lastTime: performance.now(),
+      nextId: 1
     };
-    updateRhythmStats();
+    document.getElementById('rhythmFeedback').textContent = '박자에 맞춰 D / F / J 또는 레인을 누르세요';
+    document.getElementById('btnRhythmClear').style.display = 'none';
+    document.getElementById('rhythmOverlay').classList.add('show');
+    showMission('선율 각주 — 공명을 100%까지 채우세요');
+    updateRhythmHUD();
 
-    const pattern = [1, 0, 2, 1, 1, 2, 0, 1];
-    let pIdx = 0;
-
-    const lanes = [...document.querySelectorAll('.rhythm-lane')];
     const spawnNote = () => {
       if (!rhythmState || rhythmState.done) return;
-      const laneIdx = pattern[pIdx % pattern.length];
-      pIdx++;
+      const laneIdx = Math.floor(Math.random() * 3);
+      const laneEl = document.querySelector(`.rhythm-lane[data-lane="${laneIdx}"]`);
+      if (!laneEl) return;
       const el = document.createElement('div');
       el.className = 'fall-note';
-      el.textContent = '♪';
+      el.textContent = ['♪', '♫', '♩'][laneIdx];
       el.style.top = '-24px';
-      lanes[laneIdx].appendChild(el);
+      laneEl.appendChild(el);
       rhythmState.notes.push({ id: rhythmState.nextId++, lane: laneIdx, y: -24, el, hit: false });
     };
 
     spawnNote();
+    rhythmState.spawnTimer = setInterval(spawnNote, 760);
+
     const tick = (now) => {
-      if (!rhythmState) return;
+      if (!rhythmState || rhythmState.done) return;
       const dt = Math.min(0.05, Math.max(0.001, (now - rhythmState.lastTime) / 1000));
       rhythmState.lastTime = now;
-      if (!rhythmState.done) {
-        rhythmState.spawnAcc += dt;
-        if (rhythmState.spawnAcc >= 0.72) {
-          rhythmState.spawnAcc -= 0.72;
-          spawnNote();
+      const speed = 132;
+      for (let i = rhythmState.notes.length - 1; i >= 0; i--) {
+        const n = rhythmState.notes[i];
+        n.y += speed * dt;
+        n.el.style.top = `${n.y}px`;
+        if (n.y > 176) {
+          n.el.remove();
+          rhythmState.notes.splice(i, 1);
+          rhythmState.combo = 0;
+          updateRhythmHUD();
         }
-        const laneH = lanes[0].getBoundingClientRect().height || 170;
-        const judgeY = laneH - 42;
-        rhythmState.notes = rhythmState.notes.filter(n => {
-          n.y += 128 * dt;
-          n.el.style.top = `${n.y}px`;
-          if (!n.hit && n.y > judgeY + 34) {
-            n.hit = true;
-            n.el.remove();
-            rhythmState.combo = 0;
-            setRhythmFeedback('MISS', '#ff8aa1');
-            audio.sfxHit('MISS');
-            updateRhythmStats();
-            return false;
-          }
-          return true;
-        });
       }
       rhythmState.rafId = requestAnimationFrame(tick);
     };
     rhythmState.rafId = requestAnimationFrame(tick);
   }
 
-  function setRhythmFeedback(text, color) {
-    const el = document.getElementById('rhythmFeedback');
-    el.textContent = text;
-    el.style.color = color;
-  }
-
-  function updateRhythmStats() {
+  function updateRhythmHUD() {
     if (!rhythmState) return;
-    document.getElementById('rhythmStats').textContent = `공명 ${Math.min(100, Math.round(rhythmState.progress))}% · 콤보 ${rhythmState.combo}`;
+    document.getElementById('rhythmStats').textContent = `공명 ${Math.min(100, rhythmState.progress)}% · 콤보 ${rhythmState.combo}`;
     document.getElementById('rhythmFill').style.width = `${Math.min(100, rhythmState.progress)}%`;
   }
 
   function hitLane(laneIdx) {
     if (!rhythmState || rhythmState.done) return;
-    audio.unlock();
     const laneEl = document.querySelector(`.rhythm-lane[data-lane="${laneIdx}"]`);
     if (laneEl) {
       laneEl.classList.add('flash');
       setTimeout(() => laneEl.classList.remove('flash'), 110);
     }
-    const laneH = (laneEl && laneEl.getBoundingClientRect().height) || 170;
-    const judgeY = laneH - 42;
-    let best = null;
-    let bestDist = Infinity;
-    for (const n of rhythmState.notes) {
-      if (n.hit || n.lane !== laneIdx) continue;
-      const dist = Math.abs(n.y - judgeY);
-      if (dist < bestDist) { bestDist = dist; best = n; }
-    }
-    if (best && bestDist <= 42) {
-      best.hit = true;
-      best.el.remove();
-      if (bestDist <= 18) {
-        rhythmState.combo++;
-        rhythmState.progress = Math.min(100, rhythmState.progress + 18);
-        setRhythmFeedback(`PERFECT! x${rhythmState.combo}`, '#ffe8a3');
-        audio.sfxHit('PERFECT');
-      } else {
-        rhythmState.combo++;
-        rhythmState.progress = Math.min(100, rhythmState.progress + 12);
-        setRhythmFeedback(`GOOD! x${rhythmState.combo}`, '#8ce6ff');
-        audio.sfxHit('GOOD');
+    const targetY = 128;
+    let bestIdx = -1;
+    let bestDist = 48;
+    for (let i = 0; i < rhythmState.notes.length; i++) {
+      const n = rhythmState.notes[i];
+      if (n.lane !== laneIdx) continue;
+      const dist = Math.abs(n.y - targetY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
       }
-      updateRhythmStats();
+    }
+    const fb = document.getElementById('rhythmFeedback');
+    if (bestIdx >= 0) {
+      const note = rhythmState.notes[bestIdx];
+      note.el.remove();
+      rhythmState.notes.splice(bestIdx, 1);
+      const isPerfect = bestDist <= 22;
+      rhythmState.combo++;
+      rhythmState.progress = Math.min(100, rhythmState.progress + (isPerfect ? 18 : 12));
+      fb.textContent = isPerfect ? 'PERFECT!' : 'GOOD!';
+      fb.style.color = isPerfect ? '#ffe8a3' : '#8ce6ff';
+      audio.sfxHit(true);
       if (rhythmState.progress >= 100) {
         rhythmState.done = true;
+        if (rhythmState.spawnTimer) clearInterval(rhythmState.spawnTimer);
+        if (rhythmState.rafId) cancelAnimationFrame(rhythmState.rafId);
         document.getElementById('btnRhythmClear').style.display = 'inline-flex';
-        setRhythmFeedback('선율 공명 100% 완성!', '#5ce1b8');
-        audio.sfxChime();
-        setTimeout(() => { if (rhythmState && rhythmState.done) finishRhythmGame(); }, 650);
+        fb.textContent = '공명 완료! [공명 완료하기]를 누르세요.';
       }
     } else {
-      rhythmState.progress = Math.min(100, rhythmState.progress + 4);
-      setRhythmFeedback('박자 보정', '#cfc8f0');
-      audio.sfxPing();
-      updateRhythmStats();
-      if (rhythmState.progress >= 100) {
-        rhythmState.done = true;
-        document.getElementById('btnRhythmClear').style.display = 'inline-flex';
-        finishRhythmGame();
-      }
+      rhythmState.combo = 0;
+      fb.textContent = 'MISS';
+      fb.style.color = '#ff8da1';
+      audio.sfxHit(false);
     }
+    updateRhythmHUD();
+  }
+
+  function stopRhythmGame() {
+    if (rhythmState) {
+      if (rhythmState.spawnTimer) clearInterval(rhythmState.spawnTimer);
+      if (rhythmState.rafId) cancelAnimationFrame(rhythmState.rafId);
+      rhythmState.notes.forEach(n => n.el && n.el.remove());
+    }
+    rhythmState = null;
+    const ov = document.getElementById('rhythmOverlay');
+    if (ov) ov.classList.remove('show');
+    document.querySelectorAll('.fall-note').forEach(el => el.remove());
   }
 
   function finishRhythmGame() {
@@ -4228,50 +4196,31 @@
   document.getElementById('btnRhythmClear').onclick = finishRhythmGame;
 
   const walkCanvasEl = document.getElementById('walkCanvas');
-  function setWalkTargetFromPointer(e) {
-    if (!walkState || walkState.completed) return;
-    audio.unlock();
-    const rect = walkCanvasEl.getBoundingClientRect();
-    const wx = (e.clientX - rect.left - walkState.view.ox) / walkState.view.scale;
-    const wy = (e.clientY - rect.top - walkState.view.oy) / walkState.view.scale;
-    const d = walkState.door;
-    const clickedDoor = (wx >= d.x - d.w / 2 - 22 && wx <= d.x + d.w / 2 + 22 && wy >= d.y - d.h - 24 && wy <= d.y + 38);
-    if (clickedDoor) {
-      if (walkState.nearDoor) {
-        triggerWalkInteract();
-      } else {
-        const dest = { x: d.x, y: d.y + 18 };
-        // 장애물을 부드럽게 우회하는 웨이포인트 경로 설정
-        if (walkState.player.x < 400 && walkState.player.y > 300) {
-          walkState.waypoints = [{ x: 585, y: 380 }, dest];
-          walkState.target = { x: 400, y: 410 };
-        } else {
-          walkState.waypoints = [];
-          walkState.target = dest;
-        }
-        walkState.autoInteract = true;
-      }
-      return;
-    }
-    walkState.autoInteract = false;
-    walkState.waypoints = [];
-    walkState.target = {
-      x: Math.max(WALK_BOUNDS.minX, Math.min(WALK_BOUNDS.maxX, wx)),
-      y: Math.max(WALK_BOUNDS.minY, Math.min(WALK_BOUNDS.maxY, wy))
-    };
-  }
   walkCanvasEl.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (!walkState) return;
+    if (!walkState || walkState.completed) return;
+    audio.unlock();
     walkState.pointerDown = true;
-    setWalkTargetFromPointer(e);
+    walkState.lookDrag = true;
+    walkState.dragMoved = false;
+    walkState.dragStartX = e.clientX;
+    walkState.dragLastX = e.clientX;
   });
   walkCanvasEl.addEventListener('pointermove', e => {
-    if (!walkState || !walkState.pointerDown) return;
-    setWalkTargetFromPointer(e);
+    if (!walkState || !walkState.lookDrag) return;
+    const dx = e.clientX - walkState.dragLastX;
+    walkState.dragLastX = e.clientX;
+    if (Math.abs(e.clientX - walkState.dragStartX) > 6) walkState.dragMoved = true;
+    walkState.player.yaw += dx * 0.0065;
   });
   window.addEventListener('pointerup', () => {
-    if (walkState) walkState.pointerDown = false;
+    if (walkState) {
+      if (walkState.lookDrag && !walkState.dragMoved && walkState.nearDoor) {
+        triggerWalkInteract();
+      }
+      walkState.pointerDown = false;
+      walkState.lookDrag = false;
+    }
     dpadDirs.clear();
     document.querySelectorAll('.dpad-btn').forEach(b => b.classList.remove('active'));
   });
@@ -4315,13 +4264,13 @@
       if (e.code === 'KeyJ' || e.code === 'Digit3') { e.preventDefault(); if (!e.repeat) hitLane(2); return; }
     }
     if (walkState) {
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE'].includes(e.code)) {
         e.preventDefault();
         audio.unlock();
         walkKeys.add(e.code);
         return;
       }
-      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
+      if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();
         if (walkState.nearDoor) triggerWalkInteract();
         return;
