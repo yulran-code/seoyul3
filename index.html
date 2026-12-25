@@ -4260,6 +4260,8 @@
     showMission(cfg.mission || '문까지 직접 이동하세요');
     updateWalkInteractBtn();
     resizeWalkCanvas();
+    // 2D 이동 시작 시 주인공 이미지 초상화를 미리 로드
+    getWalkPlayerSprite();
     ws.lastFrame = performance.now();
     const loop = (now) => {
       if (!walkState || walkState !== ws) return;
@@ -4646,125 +4648,201 @@
       const a = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(ws.time * m.spd + m.phase));
       ctx.fillStyle = m.x > 570 && m.y < 210 ? `rgba(255, 236, 170, ${a})` : `rgba(210, 224, 255, ${a * 0.6})`;
       ctx.beginPath();
-      ctx.arc(m.x + Math.sin(ws.time * 0.8 + m.phase) * 6, m.y + Math.cos(ws.time * 0.6 + m.phase) * 4, m.r, 0, Math.PI * 2);
+      ctx.arc(m.x, m.y + Math.sin(ws.time * m.spd + m.phase) * 4, m.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    if (ws.nearDoor && !ws.completed) {
-      const label = `${ws.interactLabel} [Space / 클릭]`;
-      ctx.font = 'bold 13px "Noto Sans KR", sans-serif';
-      const tw = ctx.measureText(label).width + 24;
-      const bx = d.x - tw / 2;
-      const by = dy0 - 34 + Math.sin(ws.time * 5) * 3;
-      ctx.fillStyle = 'rgba(18, 18, 44, 0.94)';
-      ctx.strokeStyle = '#ffe8a3';
-      ctx.lineWidth = 2;
+    if (ws.nearDoor) {
+      ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      const label = ws.interactLabel;
+      const lw = ctx.measureText(label).width + 20;
+      const lx = d.x;
+      const ly = d.y - d.h - 26;
+      ctx.fillStyle = 'rgba(18, 16, 40, 0.9)';
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(bx, by, tw, 28, 10);
-      else ctx.rect(bx, by, tw, 28);
+      if (ctx.roundRect) ctx.roundRect(lx - lw / 2, ly - 15, lw, 24, 12);
+      else ctx.rect(lx - lw / 2, ly - 15, lw, 24);
       ctx.fill();
+      ctx.strokeStyle = '#ffe8a3';
+      ctx.lineWidth = 1.6;
       ctx.stroke();
       ctx.fillStyle = '#ffe8a3';
-      ctx.textAlign = 'center';
-      ctx.fillText(label, d.x, by + 18);
+      ctx.fillText(label, lx, ly + 1);
     }
 
     ctx.restore();
   }
 
+  // 도서관 벽면 서가 그리기 (2D 이동 장면 복구)
   function drawWallShelf(ctx, x, y, w, h) {
-    ctx.fillStyle = '#2c1e1a';
-    ctx.strokeStyle = '#18100d';
+    ctx.fillStyle = '#2d1c17';
+    ctx.strokeStyle = '#140c0a';
     ctx.lineWidth = 4;
     ctx.fillRect(x, y, w, h);
     ctx.strokeRect(x, y, w, h);
-    const colors = ['#8c3b5c', '#3d6196', '#c9942c', '#507a7a', '#6f4c85', '#9e5a44'];
-    for (let row = 0; row < 3; row++) {
-      const sy = y + 48 + row * 46;
-      ctx.fillStyle = '#4f362c';
-      ctx.fillRect(x + 6, sy, w - 12, 8);
-      let bx = x + 10;
-      let idx = row * 3;
-      while (bx + 14 < x + w - 10) {
-        const bw = 9 + ((idx * 5) % 6);
-        const bh = 26 + ((idx * 7) % 12);
-        ctx.fillStyle = colors[idx % colors.length];
-        ctx.fillRect(bx, sy - bh, bw, bh);
+
+    const rows = 3;
+    const rowH = (h - 16) / rows;
+    const colors = ['#a8466a', '#4470ad', '#dca438', '#4f918d', '#7c52a1', '#b8684b'];
+    for (let r = 0; r < rows; r++) {
+      const shelfY = y + 8 + (r + 1) * rowH;
+      ctx.fillStyle = '#4a2f25';
+      ctx.fillRect(x + 4, shelfY - 4, w - 8, 5);
+      let bx = x + 8;
+      let bi = r * 3;
+      while (bx + 12 < x + w - 8) {
+        const bw = 9 + ((bi * 5) % 6);
+        const bh = Math.min(rowH - 9, 22 + ((bi * 7) % 12));
+        ctx.fillStyle = colors[bi % colors.length];
+        ctx.fillRect(bx, shelfY - 4 - bh, bw, bh);
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, shelfY - 4 - bh, bw, bh);
         bx += bw + 3;
-        idx++;
+        bi++;
       }
     }
   }
 
-  function drawWalkObstacle(ctx, o, t) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-    ctx.fillRect(o.x - 4, o.y + o.h - 10, o.w + 8, 16);
+  // 2D 이동 장애물 그리기 (도서관 책상/책장, 폐광 상자/수레)
+  function drawWalkObstacle(ctx, o, time) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(o.x + o.w * 0.5, o.y + o.h + 2, o.w * 0.48, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
 
     if (o.kind === 'table') {
-      ctx.fillStyle = '#4a3022';
-      ctx.fillRect(o.x + 12, o.y + o.h - 24, 12, 24);
-      ctx.fillRect(o.x + o.w - 24, o.y + o.h - 24, 12, 24);
-      ctx.fillStyle = '#63412d';
-      ctx.strokeStyle = '#291a12';
+      // 도서관 열람 책상
+      ctx.fillStyle = '#3b2419';
+      ctx.fillRect(o.x + 12, o.y + o.h - 22, 12, 22);
+      ctx.fillRect(o.x + o.w - 24, o.y + o.h - 22, 12, 22);
+      ctx.fillStyle = '#633d29';
+      ctx.strokeStyle = '#24140d';
       ctx.lineWidth = 3;
       ctx.fillRect(o.x, o.y, o.w, o.h - 18);
       ctx.strokeRect(o.x, o.y, o.w, o.h - 18);
-      ctx.fillStyle = '#e8dfc8';
-      ctx.fillRect(o.x + 24, o.y + 12, 34, 22);
-      ctx.fillStyle = '#8c3b5c';
-      ctx.fillRect(o.x + 114, o.y + 14, 30, 18);
-      const glow = ctx.createRadialGradient(o.x + 84, o.y + 18, 4, o.x + 84, o.y + 18, 52);
-      glow.addColorStop(0, `rgba(255, 224, 140, ${0.32 + Math.sin(t * 2) * 0.05})`);
-      glow.addColorStop(1, 'rgba(255, 224, 140, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(o.x + 84, o.y + 18, 52, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f0c869';
-      ctx.beginPath(); ctx.arc(o.x + 84, o.y + 18, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7d5036';
+      ctx.fillRect(o.x + 6, o.y + 5, o.w - 12, 10);
+      // 책상 위 펼쳐진 책
+      ctx.fillStyle = '#f7efe0';
+      ctx.strokeStyle = '#877660';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(o.x + 34, o.y + 12, 46, 26);
+      ctx.strokeRect(o.x + 34, o.y + 12, 46, 26);
+      ctx.beginPath();
+      ctx.moveTo(o.x + 57, o.y + 12);
+      ctx.lineTo(o.x + 57, o.y + 38);
+      ctx.stroke();
+      // 책상 위 작은 램프 빛
+      const glow = 0.25 + 0.12 * Math.sin(time * 2.4);
+      ctx.fillStyle = `rgba(255, 224, 140, ${glow})`;
+      ctx.beginPath();
+      ctx.arc(o.x + o.w - 38, o.y + 20, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe194';
+      ctx.beginPath();
+      ctx.arc(o.x + o.w - 38, o.y + 20, 7, 0, Math.PI * 2);
+      ctx.fill();
     } else if (o.kind === 'shelf') {
-      ctx.fillStyle = '#33221d';
-      ctx.strokeStyle = '#19100e';
+      // 도서관 세로 서가
+      ctx.fillStyle = '#331f19';
+      ctx.strokeStyle = '#170d0a';
       ctx.lineWidth = 3;
-      ctx.fillRect(o.x, o.y - 44, o.w, o.h + 44);
-      ctx.strokeRect(o.x, o.y - 44, o.w, o.h + 44);
-      ctx.fillStyle = '#52382f';
-      for (let sy = o.y - 22; sy < o.y + o.h - 10; sy += 28) {
-        ctx.fillRect(o.x + 6, sy, o.w - 12, 6);
-        ctx.fillStyle = '#9c5266'; ctx.fillRect(o.x + 8, sy - 16, 10, 16);
-        ctx.fillStyle = '#477099'; ctx.fillRect(o.x + 21, sy - 18, 11, 18);
-        ctx.fillStyle = '#c49635'; ctx.fillRect(o.x + 35, sy - 14, 10, 14);
-        ctx.fillStyle = '#52382f';
+      ctx.fillRect(o.x, o.y - 26, o.w, o.h + 26);
+      ctx.strokeRect(o.x, o.y - 26, o.w, o.h + 26);
+      const colors = ['#a8466a', '#4470ad', '#dca438', '#4f918d', '#7c52a1'];
+      for (let r = 0; r < 4; r++) {
+        const sy = o.y - 4 + r * 30;
+        ctx.fillStyle = '#523428';
+        ctx.fillRect(o.x + 4, sy, o.w - 8, 5);
+        for (let b = 0; b < 3; b++) {
+          ctx.fillStyle = colors[(r + b) % colors.length];
+          ctx.fillRect(o.x + 8 + b * 13, sy - 20, 10, 20);
+        }
       }
     } else if (o.kind === 'crate') {
-      ctx.fillStyle = '#523b2c';
-      ctx.strokeStyle = '#241811';
+      // 폐광 목재 상자
+      ctx.fillStyle = '#573c2a';
+      ctx.strokeStyle = '#241710';
       ctx.lineWidth = 3;
-      ctx.fillRect(o.x, o.y - 16, o.w, o.h + 16);
-      ctx.strokeRect(o.x, o.y - 16, o.w, o.h + 16);
-      ctx.strokeStyle = '#735642';
-      ctx.beginPath(); ctx.moveTo(o.x + 8, o.y - 6); ctx.lineTo(o.x + o.w - 8, o.y + o.h - 8); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(o.x + o.w - 8, o.y - 6); ctx.lineTo(o.x + 8, o.y + o.h - 8); ctx.stroke();
-    } else if (o.kind === 'cart') {
-      ctx.fillStyle = '#474759';
-      ctx.strokeStyle = '#1f1f29';
+      ctx.fillRect(o.x, o.y - 12, o.w, o.h + 12);
+      ctx.strokeRect(o.x, o.y - 12, o.w, o.h + 12);
+      ctx.strokeStyle = '#73513a';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(o.x + 8, o.y - 4, o.w - 16, o.h - 4);
+      ctx.beginPath();
+      ctx.moveTo(o.x + 8, o.y - 4);
+      ctx.lineTo(o.x + o.w - 8, o.y + o.h - 8);
+      ctx.moveTo(o.x + o.w - 8, o.y - 4);
+      ctx.lineTo(o.x + 8, o.y + o.h - 8);
+      ctx.stroke();
+    } else {
+      // 폐광 광산 수레
+      ctx.fillStyle = '#3d4152';
+      ctx.strokeStyle = '#181a24';
       ctx.lineWidth = 3;
-      ctx.fillRect(o.x, o.y - 14, o.w, o.h + 14);
-      ctx.strokeRect(o.x, o.y - 14, o.w, o.h + 14);
-      ctx.fillStyle = '#2d2d3b';
-      ctx.fillRect(o.x + 8, o.y - 4, o.w - 16, o.h - 14);
+      ctx.fillRect(o.x, o.y + 8, o.w, o.h - 20);
+      ctx.strokeRect(o.x, o.y + 8, o.w, o.h - 20);
+      ctx.fillStyle = '#232633';
+      ctx.fillRect(o.x + 6, o.y + 14, o.w - 12, 24);
+      // 수레 안 푸른빛 활자 원석
       ctx.fillStyle = '#67b7ff';
-      ctx.globalAlpha = 0.25;
-      ctx.fillRect(o.x + 12, o.y + 4, 24, 16);
-      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.moveTo(o.x + 18, o.y + 32);
+      ctx.lineTo(o.x + 30, o.y + 12);
+      ctx.lineTo(o.x + 44, o.y + 32);
+      ctx.fill();
+      ctx.fillStyle = '#ffe8a3';
+      ctx.beginPath();
+      ctx.moveTo(o.x + 48, o.y + 32);
+      ctx.lineTo(o.x + 62, o.y + 16);
+      ctx.lineTo(o.x + 74, o.y + 32);
+      ctx.fill();
+      // 철 바퀴
+      ctx.fillStyle = '#1d1e26';
+      ctx.beginPath();
+      ctx.arc(o.x + 18, o.y + o.h - 8, 10, 0, Math.PI * 2);
+      ctx.arc(o.x + o.w - 18, o.y + o.h - 8, 10, 0, Math.PI * 2);
+      ctx.fill();
     }
+  }
+
+  // 2D 이동 캐릭터용 주인공 이미지 캐시 (대화창의 failedPortraitSrcs / canLoadRelativePortraits 공유)
+  const walkSpriteCache = new Map();
+  function getWalkPlayerSprite() {
+    if (!canLoadRelativePortraits) return null;
+    const src = (G && G.gender === 'female') ? '주인공(여).png' : '주인공.png';
+    if (failedPortraitSrcs.has(src)) return null;
+
+    let entry = walkSpriteCache.get(src);
+    if (!entry) {
+      const img = new Image();
+      entry = { img, loaded: false, failed: false };
+      img.decoding = 'async';
+      img.onload = () => { entry.loaded = true; };
+      img.onerror = () => {
+        entry.failed = true;
+        failedPortraitSrcs.add(src);
+      };
+      img.src = src;
+      walkSpriteCache.set(src, entry);
+    }
+    if (!entry.loaded && entry.img.complete && entry.img.naturalWidth > 0) {
+      entry.loaded = true;
+    }
+    if (entry.failed || !entry.loaded || !entry.img.naturalWidth) return null;
+    return entry.img;
   }
 
   function drawWalkPlayer(ctx, ws) {
     const p = ws.player;
     const bob = p.moving ? Math.abs(Math.sin(p.phase)) * 4.2 : Math.sin(ws.time * 2.6) * 1.4;
     const swing = p.moving ? Math.sin(p.phase) * 6.5 : 0;
+    const sprite = getWalkPlayerSprite();
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, 17, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, sprite ? 20 : 17, 7, 0, 0, Math.PI * 2); ctx.fill();
 
     if (ws.mode !== 'ch1_door') {
       ctx.strokeStyle = 'rgba(255, 224, 140, 0.48)';
@@ -4775,140 +4853,225 @@
     ctx.save();
     ctx.translate(p.x, p.y - bob);
 
-    // 펄럭이는 붉은 리본 / 머플러 끝자락 (애니메이션 생동감)
-    const scarfDir = p.facing === 'left' ? 1 : -1;
-    const scarfWave = Math.sin(ws.time * 5 + p.phase) * 3;
-    ctx.fillStyle = '#cf4462';
-    ctx.strokeStyle = '#24101d';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(scarfDir * 4, -34);
-    ctx.quadraticCurveTo(scarfDir * 16, -28 + scarfWave, scarfDir * 22, -20 + scarfWave);
-    ctx.lineTo(scarfDir * 16, -17 + scarfWave);
-    ctx.quadraticCurveTo(scarfDir * 10, -24, scarfDir * 2, -29);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    let spriteDrawn = false;
+    if (sprite) {
+      // 주인공.png / 주인공(여).png를 금테 원형 캐릭터 토큰으로 렌더링 (얼굴 위주 18% 크롭)
+      const r = 29;
+      const cy = -35;
+      const tilt = p.moving ? Math.sin(p.phase) * 0.065 : 0;
 
-    // 다리 (부츠/로퍼)
-    ctx.strokeStyle = '#1b1d33';
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(-6 - swing * 0.55, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(6, -12); ctx.lineTo(6 + swing * 0.55, 0); ctx.stroke();
+      ctx.save();
+      ctx.translate(0, cy);
+      ctx.rotate(tilt);
 
-    // 블레이저 코트 (셀 외곽선 & 금색 단추)
-    ctx.fillStyle = '#213361';
-    ctx.strokeStyle = '#121526';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(-14.5, -36, 29, 26, 8);
-    else ctx.rect(-14.5, -36, 29, 26);
-    ctx.fill();
-    ctx.stroke();
-    if (p.facing !== 'up') {
-      ctx.fillStyle = '#fff9f0';
-      ctx.beginPath(); ctx.moveTo(-6, -36); ctx.lineTo(0, -24); ctx.lineTo(6, -36); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#d94865';
-      ctx.beginPath(); ctx.moveTo(-2, -32); ctx.lineTo(2, -32); ctx.lineTo(3, -24); ctx.lineTo(0, -20); ctx.lineTo(-3, -24); ctx.closePath(); ctx.fill();
-    }
-
-    // 우산 / 은빛 지휘봉 소품
-    const side = p.facing === 'left' ? -1 : 1;
-    if (ws.mode === 'ch1_door') {
-      ctx.strokeStyle = '#79a8e0';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.moveTo(side * 12, -22); ctx.lineTo(side * 25, -45); ctx.stroke();
-      ctx.strokeStyle = '#e0eeff';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(side * 21, -38); ctx.lineTo(side * 30, -35); ctx.stroke();
-    } else {
-      ctx.strokeStyle = '#f0f5ff';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(side * 13, -24); ctx.lineTo(side * 26, -47); ctx.stroke();
-      ctx.fillStyle = '#ffe8a3';
-      ctx.beginPath(); ctx.arc(side * 26, -47, 4.4, 0, Math.PI * 2); ctx.fill();
-    }
-    // 황금 노트 가방
-    ctx.fillStyle = '#f0c869';
-    ctx.strokeStyle = '#5c3c0c';
-    ctx.lineWidth = 1.6;
-    ctx.fillRect(-side * 16 - 4, -24, 9.5, 12.5);
-    ctx.strokeRect(-side * 16 - 4, -24, 9.5, 12.5);
-
-    // 치비 애니 얼굴 (살짝 갸름한 턱과 볼터치)
-    ctx.fillStyle = '#ffe8d6';
-    ctx.strokeStyle = '#5c3d35';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(0, -50, 15.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // 뒷머리 / 옆머리 볼륨
-    ctx.fillStyle = '#252d52';
-    ctx.strokeStyle = '#121526';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    if (p.facing === 'up') {
-      ctx.arc(0, -50, 16.5, 0, Math.PI * 2);
-    } else {
-      ctx.arc(0, -53, 16.8, Math.PI * 0.9, Math.PI * 2.1);
-    }
-    ctx.fill();
-    ctx.stroke();
-
-    if (p.facing !== 'up') {
-      const ex = p.facing === 'left' ? -3.2 : (p.facing === 'right' ? 3.2 : 0);
-      // 핑크 볼터치
-      ctx.fillStyle = 'rgba(245, 130, 154, 0.42)';
-      ctx.beginPath(); ctx.ellipse(-7.8 + ex, -44.2, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(7.8 + ex, -44.2, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
-      // 초롱초롱한 치비 눈 + 화이트 하이라이트
-      [-5.2 + ex, 5.2 + ex].forEach(ox => {
-        ctx.fillStyle = '#1b2038';
-        ctx.beginPath(); ctx.ellipse(ox, -47.2, 2.7, 3.6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#7cb3ff';
-        ctx.beginPath(); ctx.ellipse(ox, -46.0, 1.8, 1.4, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(ox - 0.9, -48.6, 1.25, 0, Math.PI * 2); ctx.fill();
-      });
-      // 층진 앞머리
-      ctx.fillStyle = '#252d52';
+      // 외곽 후광
+      const halo = ctx.createRadialGradient(0, 0, r * 0.65, 0, 0, r + 11);
+      halo.addColorStop(0, 'rgba(255, 232, 163, 0.42)');
+      halo.addColorStop(1, 'rgba(255, 232, 163, 0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.moveTo(-15.5, -52);
-      ctx.quadraticCurveTo(-8, -66, 0, -66);
-      ctx.quadraticCurveTo(8, -66, 15.5, -52);
-      ctx.lineTo(10, -56);
-      ctx.lineTo(4, -50);
-      ctx.lineTo(-1, -56);
-      ctx.lineTo(-6, -50);
-      ctx.lineTo(-11, -56);
+      ctx.arc(0, 0, r + 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 원형 클리핑 내부 배경 + 주인공 이미지 그리기
+      ctx.save();
+      try {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        const backGrad = ctx.createRadialGradient(0, -r * 0.35, 4, 0, 0, r);
+        backGrad.addColorStop(0, '#3d3573');
+        backGrad.addColorStop(1, '#17152e');
+        ctx.fillStyle = backGrad;
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+
+        const iw = sprite.naturalWidth || sprite.width;
+        const ih = sprite.naturalHeight || sprite.height;
+        const side = Math.min(iw, ih);
+        const sx = (iw - side) * 0.5;
+        const sy = (ih - side) * 0.18;
+        ctx.drawImage(sprite, sx, sy, side, side, -r, -r, r * 2, r * 2);
+        spriteDrawn = true;
+      } catch (err) {
+        spriteDrawn = false;
+      } finally {
+        ctx.restore();
+      }
+
+      if (spriteDrawn) {
+        // 금빛 테두리 링
+        ctx.strokeStyle = 'rgba(18, 12, 34, 0.78)';
+        ctx.lineWidth = 4.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 0.8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffe8a3';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 이동 방향 표시 삼각형 마커
+        const angleMap = { right: 0, down: Math.PI * 0.5, left: Math.PI, up: -Math.PI * 0.5 };
+        const dirAngle = angleMap[p.facing] ?? 0;
+        ctx.save();
+        ctx.rotate(dirAngle);
+        ctx.fillStyle = '#ffe8a3';
+        ctx.strokeStyle = '#4a3008';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(r + 8, 0);
+        ctx.lineTo(r + 1.5, -5);
+        ctx.lineTo(r + 1.5, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    if (!spriteDrawn) {
+      // 이미지가 없거나 불러오기에 실패한 경우 기존 치비 캐릭터 렌더링 유지
+      // 펄럭이는 붉은 리본 / 머플러 끝자락 (애니메이션 생동감)
+      const scarfDir = p.facing === 'left' ? 1 : -1;
+      const scarfWave = Math.sin(ws.time * 5 + p.phase) * 3;
+      ctx.fillStyle = '#cf4462';
+      ctx.strokeStyle = '#24101d';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(scarfDir * 4, -34);
+      ctx.quadraticCurveTo(scarfDir * 16, -28 + scarfWave, scarfDir * 22, -20 + scarfWave);
+      ctx.lineTo(scarfDir * 16, -17 + scarfWave);
+      ctx.quadraticCurveTo(scarfDir * 10, -24, scarfDir * 2, -29);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+
+      // 다리 (부츠/로퍼)
+      ctx.strokeStyle = '#1b1d33';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(-6 - swing * 0.55, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(6, -12); ctx.lineTo(6 + swing * 0.55, 0); ctx.stroke();
+
+      // 블레이저 코트 (셀 외곽선 & 금색 단추)
+      ctx.fillStyle = '#213361';
+      ctx.strokeStyle = '#121526';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(-14.5, -36, 29, 26, 8);
+      else ctx.rect(-14.5, -36, 29, 26);
+      ctx.fill();
+      ctx.stroke();
+      if (p.facing !== 'up') {
+        ctx.fillStyle = '#fff9f0';
+        ctx.beginPath(); ctx.moveTo(-6, -36); ctx.lineTo(0, -24); ctx.lineTo(6, -36); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#d94865';
+        ctx.beginPath(); ctx.moveTo(-2, -32); ctx.lineTo(2, -32); ctx.lineTo(3, -24); ctx.lineTo(0, -20); ctx.lineTo(-3, -24); ctx.closePath(); ctx.fill();
+      }
+
+      // 우산 / 은빛 지휘봉 소품
+      const side = p.facing === 'left' ? -1 : 1;
+      if (ws.mode === 'ch1_door') {
+        ctx.strokeStyle = '#79a8e0';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(side * 12, -22); ctx.lineTo(side * 25, -45); ctx.stroke();
+        ctx.strokeStyle = '#e0eeff';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(side * 21, -38); ctx.lineTo(side * 30, -35); ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#f0f5ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(side * 13, -24); ctx.lineTo(side * 26, -47); ctx.stroke();
+        ctx.fillStyle = '#ffe8a3';
+        ctx.beginPath(); ctx.arc(side * 26, -47, 4.4, 0, Math.PI * 2); ctx.fill();
+      }
+      // 황금 노트 가방
+      ctx.fillStyle = '#f0c869';
+      ctx.strokeStyle = '#5c3c0c';
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(-side * 16 - 4, -24, 9.5, 12.5);
+      ctx.strokeRect(-side * 16 - 4, -24, 9.5, 12.5);
+
+      // 치비 애니 얼굴 (살짝 갸름한 턱과 볼터치)
+      ctx.fillStyle = '#ffe8d6';
+      ctx.strokeStyle = '#5c3d35';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, -50, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 뒷머리 / 옆머리 볼륨
+      ctx.fillStyle = '#252d52';
+      ctx.strokeStyle = '#121526';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (p.facing === 'up') {
+        ctx.arc(0, -50, 16.5, 0, Math.PI * 2);
+      } else {
+        ctx.arc(0, -53, 16.8, Math.PI * 0.9, Math.PI * 2.1);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      if (p.facing !== 'up') {
+        const ex = p.facing === 'left' ? -3.2 : (p.facing === 'right' ? 3.2 : 0);
+        // 핑크 볼터치
+        ctx.fillStyle = 'rgba(245, 130, 154, 0.42)';
+        ctx.beginPath(); ctx.ellipse(-7.8 + ex, -44.2, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(7.8 + ex, -44.2, 3.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+        // 초롱초롱한 치비 눈 + 화이트 하이라이트
+        [-5.2 + ex, 5.2 + ex].forEach(ox => {
+          ctx.fillStyle = '#1b2038';
+          ctx.beginPath(); ctx.ellipse(ox, -47.2, 2.7, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#7cb3ff';
+          ctx.beginPath(); ctx.ellipse(ox, -46.0, 1.8, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(ox - 0.9, -48.6, 1.25, 0, Math.PI * 2); ctx.fill();
+        });
+        // 층진 앞머리
+        ctx.fillStyle = '#252d52';
+        ctx.beginPath();
+        ctx.moveTo(-15.5, -52);
+        ctx.quadraticCurveTo(-8, -66, 0, -66);
+        ctx.quadraticCurveTo(8, -66, 15.5, -52);
+        ctx.lineTo(10, -56);
+        ctx.lineTo(4, -50);
+        ctx.lineTo(-1, -56);
+        ctx.lineTo(-6, -50);
+        ctx.lineTo(-11, -56);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 머리카락 광택 아크 (애니 천사링)
+      ctx.strokeStyle = 'rgba(255, 236, 184, 0.56)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, -53, 12.2, Math.PI * 1.18, Math.PI * 1.82);
+      ctx.stroke();
     }
 
-    // 머리카락 광택 아크 (애니 천사링)
-    ctx.strokeStyle = 'rgba(255, 236, 184, 0.56)';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(0, -53, 12.2, Math.PI * 1.18, Math.PI * 1.82);
-    ctx.stroke();
-
     if (G.playerName) {
+      const nameY = spriteDrawn ? -92 : -88;
       ctx.font = 'bold 12px "Noto Sans KR", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(18, 16, 40, 0.86)';
       const nw = ctx.measureText(G.playerName).width + 16;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(-nw / 2, -88, nw, 20, 10);
-      else ctx.rect(-nw / 2, -88, nw, 20);
+      if (ctx.roundRect) ctx.roundRect(-nw / 2, nameY, nw, 20, 10);
+      else ctx.rect(-nw / 2, nameY, nw, 20);
       ctx.fill();
       ctx.strokeStyle = 'rgba(255, 224, 148, 0.72)';
       ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.fillStyle = '#ffe8a3';
-      ctx.fillText(G.playerName, 0, -74);
+      ctx.fillText(G.playerName, 0, nameY + 14);
     }
     ctx.restore();
   }
