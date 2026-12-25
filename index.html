@@ -1629,8 +1629,8 @@
       .replace(/\{N로\}/g, () => josa(n, '으로'))
       .replace(/\{N도\}/g, () => `${n}도`)
       .replace(/\{N의\}/g, () => josa(n, '의'))
-      .replace(/\{N\}/g, n)
-      .replace(/\{name\}/g, n);
+      .replace(/\{N\}/g, () => n)
+      .replace(/\{name\}/g, () => n);
   }
 
   function addUnique(list, value) {
@@ -1718,38 +1718,46 @@
 
   function loadSave() {
     try {
-      // loadSave: 저장된 성별 복원 (없으면 기본값 'male')
+      // loadSave: 저장된 성별 복원 (없으면 기본값 'male') 및 배열/로그 항목 검증
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object' || !parsed.playerName) return null;
       const gender = parsed.gender === 'female' ? 'female' : 'male';
       const base = freshState(parsed.playerName, gender);
+      const safeMaxMp = Number.isFinite(parsed.maxMp) ? Math.max(1, parsed.maxMp) : base.maxMp;
+      const safeMp = Number.isFinite(parsed.mp) ? Math.max(0, Math.min(safeMaxMp, parsed.mp)) : base.mp;
+      const safeJMaxMp = Number.isFinite(parsed.jinhyukMaxMp) ? Math.max(0, parsed.jinhyukMaxMp) : 0;
+      const safeJMp = Number.isFinite(parsed.jinhyukMp) ? Math.max(0, Math.min(safeJMaxMp, parsed.jinhyukMp)) : 0;
+      const strArr = (v) => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+      const logArr = (v) => Array.isArray(v)
+        ? v.filter(x => x && typeof x === 'object' && typeof x.s === 'string' && typeof x.t === 'string')
+        : [];
       return {
         playerName: String(parsed.playerName).slice(0, 12),
         gender,
-        chIdx: Number.isFinite(parsed.chIdx) ? Math.max(0, Math.min(CHAPTERS.length - 1, parsed.chIdx)) : base.chIdx,
-        beatIdx: Number.isFinite(parsed.beatIdx) ? Math.max(0, parsed.beatIdx) : base.beatIdx,
-        lv: Number.isFinite(parsed.lv) ? parsed.lv : base.lv,
-        mp: Number.isFinite(parsed.mp) ? parsed.mp : base.mp,
-        maxMp: Number.isFinite(parsed.maxMp) ? parsed.maxMp : base.maxMp,
+        chIdx: Number.isFinite(parsed.chIdx) ? Math.max(0, Math.min(CHAPTERS.length - 1, Math.floor(parsed.chIdx))) : base.chIdx,
+        beatIdx: Number.isFinite(parsed.beatIdx) ? Math.max(0, Math.floor(parsed.beatIdx)) : base.beatIdx,
+        lv: Number.isFinite(parsed.lv) ? Math.max(1, Math.floor(parsed.lv)) : base.lv,
+        mp: safeMp,
+        maxMp: safeMaxMp,
         job: typeof parsed.job === 'string' ? parsed.job : base.job,
         title: typeof parsed.title === 'string' ? parsed.title : base.title,
         weapon: typeof parsed.weapon === 'string' ? parsed.weapon : base.weapon,
-        skills: Array.isArray(parsed.skills) ? parsed.skills : [],
-        items: Array.isArray(parsed.items) ? parsed.items : [],
-        notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-        log: Array.isArray(parsed.log) ? parsed.log : [],
+        skills: strArr(parsed.skills),
+        items: strArr(parsed.items),
+        notes: strArr(parsed.notes),
+        log: logArr(parsed.log),
         scene: typeof parsed.scene === 'string' ? parsed.scene : base.scene,
         bgm: typeof parsed.bgm === 'string' ? parsed.bgm : base.bgm,
         boss: null,
         auto: false,
-        speedIdx: Number.isFinite(parsed.speedIdx) ? Math.max(0, Math.min(SPEED_LEVELS.length - 1, parsed.speedIdx)) : 1,
-        jinhyukLv: Number.isFinite(parsed.jinhyukLv) ? Math.max(0, parsed.jinhyukLv) : 0,
-        jinhyukMp: Number.isFinite(parsed.jinhyukMp) ? Math.max(0, parsed.jinhyukMp) : 0,
-        jinhyukMaxMp: Number.isFinite(parsed.jinhyukMaxMp) ? Math.max(0, parsed.jinhyukMaxMp) : 0,
+        speedIdx: Number.isFinite(parsed.speedIdx) ? Math.max(0, Math.min(SPEED_LEVELS.length - 1, Math.floor(parsed.speedIdx))) : 1,
+        jinhyukLv: Number.isFinite(parsed.jinhyukLv) ? Math.max(0, Math.floor(parsed.jinhyukLv)) : 0,
+        jinhyukMp: safeJMp,
+        jinhyukMaxMp: safeJMaxMp,
         jinhyukTitle: typeof parsed.jinhyukTitle === 'string' ? parsed.jinhyukTitle : base.jinhyukTitle,
-        jinhyukSkills: Array.isArray(parsed.jinhyukSkills) ? parsed.jinhyukSkills : []
+        jinhyukSkills: strArr(parsed.jinhyukSkills)
       };
     } catch (err) {
       return null;
@@ -3431,8 +3439,22 @@
     '선생님': '선생님.png',
     '마르코': '이장.png'
   };
+  /* 전학생 편(제11장~제16장) 동안 적용할 교복 초상화 이미지 매핑 */
+  const TRANSFER_UNIFORM_PORTRAITS = {
+    '루나': '루나(교복).png',
+    '카이': '카이(교복).png'
+  };
   /* 로드에 실패한 이미지 경로를 기억해 불필요한 재요청과 깜빡임을 방지 */
   const failedPortraitSrcs = new Set();
+  /* srcdoc/blob/data 미리보기 환경에서는 상대 경로 이미지 요청으로 인한 리소스 오류를 방지 */
+  const canLoadRelativePortraits = (() => {
+    try {
+      const p = window.location && window.location.protocol;
+      return p === 'http:' || p === 'https:' || p === 'file:';
+    } catch (err) {
+      return false;
+    }
+  })();
 
   function renderPortraitSVG(speaker) {
     const frame = document.getElementById('portraitFrame');
@@ -3444,13 +3466,16 @@
 
     // 매핑된 PNG 이미지를 우선 표시하고, 없거나 오류가 나면 기존 SVG로 대체
     const applyPortrait = (fallbackSvg) => {
-      // 성별이 여자일 때만 주인공 초상화를 주인공(여).png로 전환하고, 남자는 기존 매핑을 그대로 유지
+      // 성별이 여자면 주인공(여).png, 전학생 편(제11장~제16장)의 루나·카이는 교복 초상화를 우선 사용
+      const isTransferUniformArc = !!(G && G.chIdx >= 10 && G.chIdx <= 15);
       const imgSrc = (speaker === 'PROTAG' && G && G.gender === 'female')
         ? '주인공(여).png'
-        : PORTRAIT_IMAGES[speaker];
-      const altText = speaker === 'PROTAG' ? (G.playerName || '주인공') : speaker;
+        : (isTransferUniformArc && TRANSFER_UNIFORM_PORTRAITS[speaker])
+          ? TRANSFER_UNIFORM_PORTRAITS[speaker]
+          : PORTRAIT_IMAGES[speaker];
+      const altText = speaker === 'PROTAG' ? ((G && G.playerName) || '주인공') : speaker;
 
-      if (!imgSrc || failedPortraitSrcs.has(imgSrc)) {
+      if (!canLoadRelativePortraits || !imgSrc || failedPortraitSrcs.has(imgSrc)) {
         if (prevKey === speaker && !frame.querySelector('img.portrait-img')) return;
         frame.innerHTML = fallbackSvg;
         return;
@@ -3789,7 +3814,7 @@
     stopWalkMode();
     stopRhythmGame();
     stopTimingGame();
-    document.getElementById('battleOverlay').classList.remove('show');
+    stopBattle();
     document.getElementById('actionOverlay').classList.remove('show');
     document.getElementById('titleScreen').style.display = 'none';
     document.getElementById('endingModal').classList.remove('show');
@@ -3798,7 +3823,6 @@
     G.chIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
     G.beatIdx = Math.max(0, Math.min(CHAPTERS[G.chIdx].beats.length - 1, beatIdx));
     waitingAction = false;
-    battleState = null;
     syncMediaForBeat(G.chIdx, G.beatIdx);
     renderBeat();
   }
@@ -3809,7 +3833,7 @@
     stopWalkMode();
     stopRhythmGame();
     stopTimingGame();
-    document.getElementById('battleOverlay').classList.remove('show');
+    stopBattle();
     document.getElementById('actionOverlay').classList.remove('show');
     waitingAction = false;
 
@@ -3980,7 +4004,7 @@
     if (walkState) { stopWalkMode(); waitingAction = false; }
     if (rhythmState) { stopRhythmGame(); waitingAction = false; }
     if (timingState) { stopTimingGame(); waitingAction = false; }
-    if (battleState) { battleState = null; document.getElementById('battleOverlay').classList.remove('show'); waitingAction = false; }
+    if (battleState) { stopBattle(); waitingAction = false; }
     if (waitingAction) return;
     if (G.beatIdx > 0) { G.beatIdx--; renderBeat(); }
     else if (G.chIdx > 0) { G.chIdx--; G.beatIdx = CHAPTERS[G.chIdx].beats.length - 1; renderBeat(); }
@@ -4042,6 +4066,7 @@
       time: 0,
       lastFrame: 0,
       rafId: null,
+      interactTimer: null,
       view: { ox: 0, oy: 0, scale: 1 },
       canvas: null,
       ctx: null
@@ -4095,7 +4120,10 @@
   }
 
   function stopWalkMode() {
-    if (walkState && walkState.rafId) cancelAnimationFrame(walkState.rafId);
+    if (walkState) {
+      if (walkState.rafId) cancelAnimationFrame(walkState.rafId);
+      if (walkState.interactTimer) clearTimeout(walkState.interactTimer);
+    }
     walkState = null;
     walkKeys.clear();
     dpadDirs.clear();
@@ -4245,13 +4273,13 @@
 
   function triggerWalkInteract() {
     if (!walkState || walkState.completed || !walkState.nearDoor) return;
-    walkState.completed = true;
+    const ws = walkState;
+    ws.completed = true;
     audio.sfxKnob();
     const hint = document.getElementById('walkHintPill');
-    if (hint) hint.textContent = walkState.isMine ? 'B2 갱도 문을 여는 중...' : '문고리에 손을 댔다...';
-    const doneMode = walkState.mode;
-    setTimeout(() => {
-      if (!walkState || walkState.mode !== doneMode) return;
+    if (hint) hint.textContent = ws.isMine ? 'B2 갱도 문을 여는 중...' : '문고리에 손을 댔다...';
+    ws.interactTimer = setTimeout(() => {
+      if (walkState !== ws) return;
       stopWalkMode();
       waitingAction = false;
       showMission('');
@@ -4735,7 +4763,17 @@
   /* =========================================================
      8. 턴제 문장 전투 (무색의 포식자 & 대공백의 수호자)
      ========================================================= */
+  function stopBattle() {
+    if (battleState && battleState.finishTimer) {
+      clearTimeout(battleState.finishTimer);
+    }
+    battleState = null;
+    const ov = document.getElementById('battleOverlay');
+    if (ov) ov.classList.remove('show');
+  }
+
   function startBattle(bossKey) {
+    stopBattle();
     const meta = {
       boss1: { name: '무색의 포식자', subLabel: '', collapse: 0, mission: '[각주 고정] 문장을 선택해 공백을 채워라' },
       boss2: { name: '대공백의 수호자', subLabel: '시계탑 붕괴 진행도', collapse: 68, mission: '[전집 봉인]으로 대공백의 수호자를 묶어라' },
@@ -4751,7 +4789,8 @@
       maxHp: 100,
       collapse: cfg.collapse,
       turn: 0,
-      busy: false
+      busy: false,
+      finishTimer: null
     };
     document.getElementById('bossTitle').textContent = battleState.name;
     const subWrap = document.getElementById('bossSubWrap');
@@ -4906,9 +4945,13 @@
       document.getElementById('vnText').textContent = step.msg;
       toast(step.msg);
       if (battleState.hp <= 0 || battleState.turn >= steps.length) {
-        battleState.busy = true;
+        const bs = battleState;
+        bs.busy = true;
         b.disabled = true;
-        setTimeout(finishBattle, 420);
+        bs.finishTimer = setTimeout(() => {
+          if (battleState !== bs) return;
+          finishBattle();
+        }, 420);
       } else {
         renderBattleChoices();
       }
@@ -4928,8 +4971,7 @@
   }
 
   function finishBattle() {
-    battleState = null;
-    document.getElementById('battleOverlay').classList.remove('show');
+    stopBattle();
     waitingAction = false;
     showMission('');
     audio.sfxChime();
@@ -4940,11 +4982,10 @@
      9. 리듬 미니게임 전투 (침묵의 메트로놈)
      ========================================================= */
   function stopRhythmGame() {
-    if (rhythmState && rhythmState._loop) {
-      clearInterval(rhythmState._loop);
-    }
-    if (rhythmState && rhythmState.rafId) {
-      cancelAnimationFrame(rhythmState.rafId);
+    if (rhythmState) {
+      if (rhythmState._loop) clearInterval(rhythmState._loop);
+      if (rhythmState.rafId) cancelAnimationFrame(rhythmState.rafId);
+      if (rhythmState.clearTimer) clearTimeout(rhythmState.clearTimer);
     }
     rhythmState = null;
     const ov = document.getElementById('rhythmOverlay');
@@ -4968,6 +5009,7 @@
       lastTime: performance.now(),
       done: false,
       rafId: null,
+      clearTimer: null,
       _loop: null
     };
     updateRhythmStats();
@@ -5003,9 +5045,10 @@
         const laneH = (lanes[0] && lanes[0].getBoundingClientRect().height) || 170;
         const judgeY = laneH - 42;
         rhythmState.notes = rhythmState.notes.filter(n => {
+          if (n.hit) return false;
           n.y += 128 * dt;
           n.el.style.top = `${n.y}px`;
-          if (!n.hit && n.y > judgeY + 34) {
+          if (n.y > judgeY + 34) {
             n.hit = true;
             n.el.remove();
             rhythmState.combo = 0;
@@ -5067,11 +5110,12 @@
       }
       updateRhythmStats();
       if (rhythmState.progress >= 100) {
-        rhythmState.done = true;
+        const rs = rhythmState;
+        rs.done = true;
         document.getElementById('btnRhythmClear').style.display = 'inline-flex';
         setRhythmFeedback('선율 공명 100% 완성!', '#5ce1b8');
         audio.sfxChime();
-        setTimeout(() => { if (rhythmState && rhythmState.done) finishRhythmGame(); }, 650);
+        rs.clearTimer = setTimeout(() => { if (rhythmState === rs && rs.done) finishRhythmGame(); }, 650);
       }
     } else {
       rhythmState.progress = Math.min(100, rhythmState.progress + 4);
@@ -5621,7 +5665,11 @@
     }
   }
 
-  window.addEventListener('load', init);
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
 </script>
 </body>
