@@ -729,6 +729,14 @@
     align-self: center;
   }
   #portraitFrame svg { width: 100%; height: 100%; display: block; }
+  /* 깃허브 이미지 초상화가 프레임 안에서 얼굴 위주로 깔끔하게 채워지도록 설정 */
+  #portraitFrame img.portrait-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+    display: block;
+  }
   .vn-content {
     flex: 1;
     min-width: 0;
@@ -1678,11 +1686,11 @@
         { s: '나레이션', t: '비 오는 날의 5교시는 유독 느리게 흘러갔다. 창문에 부딪힌 빗방울이 유리를 타고 내려오다가, 먼저 내려온 다른 빗방울을 만나 굵어지면서 갑자기 속도를 냈다.' },
         { s: '나레이션', t: '{N은} 턱을 괸 채 그 모습을 물끄러미 바라보다가, 펼친 국어 교과서 여백에 샤프 끝을 댔다.' },
         { s: 'PROTAG', t: '‘먼저 떨어진 빗방울이 나중 걸 잡아먹고 빨라졌다. 꼭 먼저 말 꺼낸 사람이 이기는 것 같다.’', note: '먼저 떨어진 빗방울이 나중 걸 잡아먹고 빨라졌다.' },
-        { s: '민재', t: '{N아}, 너 또 교과서에 낙서하지.' },
-        { s: '나레이션', t: '옆자리에 앉은 민재가 몸을 쑥 기울이며 웃었다. {N은} 놀라지도 않고 조용히 교과서 귀퉁이를 접어 덮었다.' },
+        { s: '진혁', t: '{N아}, 너 또 교과서에 낙서하지.' },
+        { s: '나레이션', t: '옆자리에 앉은 진혁이 몸을 쑥 기울이며 웃었다. {N은} 놀라지도 않고 조용히 교과서 귀퉁이를 접어 덮었다.' },
         { s: 'PROTAG', t: '낙서 아니야. 그냥 기억해 두는 거야.' },
-        { s: '민재', t: '빗방울이 빨라진 걸 뭐 하러 기억해? 시험에 나오는 것도 아닌데.' },
-        { s: '나레이션', t: '{N은} 대답 대신 어깨를 살짝 으쓱했다. 사실 민재 말이 맞았다. 교과서 여백에 적은 짧은 문장들이 시험 점수를 올려 주지도 않고, 체육 대회에서 1등을 만들어 주지도 않았다.' },
+        { s: '진혁', t: '빗방울이 빨라진 걸 뭐 하러 기억해? 시험에 나오는 것도 아닌데.' },
+        { s: '나레이션', t: '{N은} 대답 대신 어깨를 살짝 으쓱했다. 사실 진혁 말이 맞았다. 교과서 여백에 적은 짧은 문장들이 시험 점수를 올려 주지도 않고, 체육 대회에서 1등을 만들어 주지도 않았다.' },
         { s: '나레이션', t: '하지만 남들이 다 지나쳐 버리는 사소한 장면들이 이상하게 {N의} 눈에는 오래 남았다. 급식실 창가에 잠깐 걸쳤다가 사라진 노란 햇살, 칠판 지우개 털이 끝에서 뭉쳐진 흰 먼지 구름, 아무도 읽지 않고 반납대에 꽂혀 있는 낡은 시집의 제목 같은 것들.' },
         { s: '나레이션', t: '어른들은 가끔 말했다. 쓸데없는 생각은 빨리 지우고, 지나간 일은 툭툭 털고 잊어버리라고. 그런데 {N은} 지우개를 쥐고도 쉽게 문지르지 못하는 성격이었다.' },
         { s: '나레이션', t: '그래서 차라리 지우는 대신, 가방 깊숙한 곳에 넣어 둔 낡은 스프링 노트에 옮겨 적는 쪽을 택했다. 그날도 노트 맨 뒷장에는 새로운 줄이 하나 추가되어 있었다.' },
@@ -1804,7 +1812,7 @@
       bgm: 'classroom',
       beats: [
         { s: '나레이션', t: '목차의 시계탑이 다시 움직이기 시작한 뒤로, {N의} 일상은 조금씩 달라졌다. 주머니 속 ‘여백의 열쇠’가 미세하게 진동할 때마다 이제는 비가 오지 않아도 도서관 문고리가 은빛 윤곽을 드러냈다.' },
-        { s: '나레이션', t: '아침에는 교실에 앉아 급식 냄새를 맡고 민재와 수다를 떨며 현실의 온도를 확인했지만, {N의} 진짜 무대는 방과 후 이세계로 옮겨 가고 있었다.' },
+        { s: '나레이션', t: '아침에는 교실에 앉아 급식 냄새를 맡고 진혁과 수다를 떨며 현실의 온도를 확인했지만, {N의} 진짜 무대는 방과 후 이세계로 옮겨 가고 있었다.' },
         { s: 'SYSTEM', sys: true, scene: 'archive', bgm: 'archive', sfx: 'chime', t: '[SYSTEM] 항로 확장 완료\n- 개방 구역: [여명 마을 · 루멘], [활자 폐광 던전]\n- 신규 상태 추가: 청음(聽音) 감도 — 서고의 잔향과 리듬을 감지합니다.' },
         { s: '루나', t: '가자, {N}. 시계탑만 지키다간 이 세계의 진짜 색을 못 봐.' },
         { s: '나레이션', t: '붉은 망토를 휘날리는 루나와 은빛 깃펜을 만지작거리는 카이가 함께 서고 남쪽 끝을 향해 발걸음을 옮겼다.' }
@@ -2499,12 +2507,62 @@
     svg.innerHTML = html;
   }
 
+  /* 대화창 초상화 이미지 매핑 (index.html과 같은 폴더 기준) */
+  const PORTRAIT_IMAGES = {
+    '루나': '루나.png',
+    'PROTAG': '주인공.png',
+    '진혁': '친구.png',
+    '카이': '카이.png'
+  };
+  /* 로드에 실패한 이미지 경로를 기억해 불필요한 재요청과 깜빡임을 방지 */
+  const failedPortraitSrcs = new Set();
+
   function renderPortraitSVG(speaker) {
     const frame = document.getElementById('portraitFrame');
     if (!frame) return;
 
+    // 이전 화자 키를 저장해 둔 뒤 갱신 (다른 화자 SVG로 바뀔 때 상태 불일치 방지)
+    const prevKey = frame.dataset.portraitKey;
+    frame.dataset.portraitKey = speaker;
+
+    // 매핑된 PNG 이미지를 우선 표시하고, 없거나 오류가 나면 기존 SVG로 대체
+    const applyPortrait = (fallbackSvg) => {
+      const imgSrc = PORTRAIT_IMAGES[speaker];
+      const altText = speaker === 'PROTAG' ? (G.playerName || '주인공') : speaker;
+
+      if (!imgSrc || failedPortraitSrcs.has(imgSrc)) {
+        if (prevKey === speaker && !frame.querySelector('img.portrait-img')) return;
+        frame.innerHTML = fallbackSvg;
+        return;
+      }
+
+      // 같은 화자의 연속 대사에서는 기존 img 요소를 재사용해 깜빡임을 방지
+      const currentImg = frame.querySelector('img.portrait-img');
+      if (prevKey === speaker && currentImg && currentImg.dataset.src === imgSrc) {
+        currentImg.alt = altText;
+        return;
+      }
+
+      const img = document.createElement('img');
+      img.className = 'portrait-img';
+      img.dataset.src = imgSrc;
+      img.alt = altText;
+      img.decoding = 'async';
+      img.onerror = () => {
+        img.onerror = null;
+        failedPortraitSrcs.add(imgSrc);
+        if (frame.dataset.portraitKey === speaker && frame.querySelector('img.portrait-img') === img) {
+          frame.innerHTML = fallbackSvg;
+        }
+      };
+      img.src = imgSrc;
+
+      frame.innerHTML = '';
+      frame.appendChild(img);
+    };
+
     if (speaker === '루나') {
-      frame.innerHTML = `<svg viewBox="0 0 120 120">
+      applyPortrait(`<svg viewBox="0 0 120 120">
         <defs>
           <radialGradient id="plu-bg" cx="50%" cy="28%" r="72%"><stop offset="0%" stop-color="#6b346b"/><stop offset="100%" stop-color="#1b122e"/></radialGradient>
           <linearGradient id="plu-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff2ea"/><stop offset="100%" stop-color="#f7cfb8"/></linearGradient>
@@ -2553,91 +2611,60 @@
         <path d="M40,34 Q60,26 80,34" stroke="rgba(255,214,250,0.62)" stroke-width="3" fill="none" stroke-linecap="round"/>
         <!-- 초승달 머리핀 -->
         <path d="M79,28 A6.5,6.5 0 1,0 84,39 A5,5 0 1,1 79,28 Z" fill="#ffe8a3" stroke="#7d5610" stroke-width="1"/>
-      </svg>`;
+      </svg>`);
     } else if (speaker === '카이') {
-      frame.innerHTML = `<svg viewBox="0 0 120 120">
+      // 카이는 카이.png 이미지를 우선 표시하고, 없거나 실패하면 기존 SVG로 대체
+      applyPortrait(`<svg viewBox="0 0 120 120">
         <defs>
-          <radialGradient id="pk-bg" cx="50%" cy="28%" r="72%"><stop offset="0%" stop-color="#354f7a"/><stop offset="100%" stop-color="#10182b"/></radialGradient>
-          <linearGradient id="pk-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff0e8"/><stop offset="100%" stop-color="#f0c8b4"/></linearGradient>
-          <linearGradient id="pk-hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3d4f73"/><stop offset="55%" stop-color="#222d47"/><stop offset="100%" stop-color="#121826"/></linearGradient>
-          <linearGradient id="pk-eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#163059"/><stop offset="55%" stop-color="#53a4e6"/><stop offset="100%" stop-color="#c2ebff"/></linearGradient>
-        </defs>
-        <rect width="120" height="120" fill="url(#pk-bg)"/>
-        <!-- 은빛 집행관 망토 -->
-        <path d="M10,120 Q28,84 60,80 Q92,84 110,120 Z" fill="#6b7a94" stroke="#182030" stroke-width="1.8"/>
-        <path d="M36,84 L60,118 L84,84 L72,82 L60,96 L48,82 Z" fill="#232c42"/>
-        <circle cx="60" cy="96" r="4" fill="#c7e6ff" stroke="#182030" stroke-width="1.2"/>
-        <!-- 목 & 그림자 -->
-        <rect x="52" y="70" width="16" height="18" rx="4" fill="#e6baa5"/>
-        <path d="M51,72 Q60,81 69,72 Z" fill="#cf9a88"/>
-        <!-- 샤프한 애니 턱선 -->
-        <path d="M40,48 Q41,69 60,78 Q79,69 80,48 Q80,28 60,28 Q40,28 40,48 Z" fill="url(#pk-skin)" stroke="#543a35" stroke-width="1.2"/>
-        <!-- 왼쪽 쿨한 눈 -->
-        <path d="M41.5,54 Q49,49.5 56,54.8 Q49,58.8 41.5,54 Z" fill="#fff"/>
-        <ellipse cx="49.5" cy="54.2" rx="4.2" ry="4.4" fill="url(#pk-eye)"/>
-        <ellipse cx="49.5" cy="54.5" rx="1.9" ry="2.2" fill="#0d1729"/>
-        <circle cx="47.8" cy="52.6" r="1.4" fill="#fff"/>
-        <path d="M40.5,52.8 Q49,48.6 56.8,54.4 Q49.5,51.2 40.5,52.8 Z" fill="#131926"/>
-        <!-- 오른쪽 쿨한 눈 -->
-        <path d="M78.5,54 Q71,49.5 64,54.8 Q71,58.8 78.5,54 Z" fill="#fff"/>
-        <ellipse cx="70.5" cy="54.2" rx="4.2" ry="4.4" fill="url(#pk-eye)"/>
-        <ellipse cx="70.5" cy="54.5" rx="1.9" ry="2.2" fill="#0d1729"/>
-        <circle cx="68.8" cy="52.6" r="1.4" fill="#fff"/>
-        <path d="M79.5,52.8 Q71,48.6 63.2,54.4 Q70.5,51.2 79.5,52.8 Z" fill="#131926"/>
-        <!-- 날카로운 눈썹 · 코 · 무표정 미소 -->
-        <line x1="42" y1="45" x2="55.5" y2="48.2" stroke="#1c2438" stroke-width="1.9" stroke-linecap="round"/>
-        <line x1="78" y1="45" x2="64.5" y2="48.2" stroke="#1c2438" stroke-width="1.9" stroke-linecap="round"/>
-        <path d="M60,60.5 L59,63.2" stroke="#c99582" stroke-width="1.2" stroke-linecap="round"/>
-        <path d="M54.5,68.2 Q60,67.5 66,66.6" stroke="#855a56" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-        <!-- 비대칭 시크한 앞머리 & 실버 광택 -->
-        <path d="M30,54 Q30,20 62,18 Q92,22 89,58 Q83,38 75,49 Q69,34 62,56 Q56,33 47,47 Q39,34 30,54 Z" fill="url(#pk-hair)" stroke="#0f1524" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M38,32 Q60,24 82,34" stroke="rgba(186,222,255,0.52)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-      </svg>`;
-    } else if (speaker === 'PROTAG') {
-      frame.innerHTML = `<svg viewBox="0 0 120 120">
-        <defs>
-          <radialGradient id="pp-bg" cx="50%" cy="28%" r="72%"><stop offset="0%" stop-color="#48569e"/><stop offset="100%" stop-color="#171936"/></radialGradient>
-          <linearGradient id="pp-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4eb"/><stop offset="100%" stop-color="#f7cfb6"/></linearGradient>
-          <linearGradient id="pp-hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3c4678"/><stop offset="56%" stop-color="#22284a"/><stop offset="100%" stop-color="#121529"/></linearGradient>
-          <linearGradient id="pp-eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1b2652"/><stop offset="58%" stop-color="#5d8ce6"/><stop offset="100%" stop-color="#ffe6a8"/></linearGradient>
+          <radialGradient id="pp-bg" cx="50%" cy="28%" r="72%"><stop offset="0%" stop-color="#3c4678"/><stop offset="100%" stop-color="#14182e"/></radialGradient>
+          <linearGradient id="pp-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4ec"/><stop offset="100%" stop-color="#f5ccb8"/></linearGradient>
+          <linearGradient id="pp-hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#363948"/><stop offset="55%" stop-color="#222430"/><stop offset="100%" stop-color="#13141c"/></linearGradient>
+          <linearGradient id="pp-eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e2230"/><stop offset="55%" stop-color="#48506b"/><stop offset="100%" stop-color="#9aa3bd"/></linearGradient>
+          <linearGradient id="pp-jacket" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b314a"/><stop offset="100%" stop-color="#171b2b"/></linearGradient>
         </defs>
         <rect width="120" height="120" fill="url(#pp-bg)"/>
-        <circle cx="22" cy="24" r="2.2" fill="#ffe8a3" class="twinkle"/>
-        <circle cx="98" cy="36" r="1.8" fill="#bfe2ff" class="twinkle" style="animation-delay:0.9s"/>
-        <!-- 교복 블레이저와 넥타이 -->
-        <path d="M12,120 Q28,84 60,80 Q92,84 108,120 Z" fill="#1e2d54" stroke="#101526" stroke-width="1.8"/>
-        <polygon points="45,82 60,108 75,82" fill="#f7f2e8"/>
-        <polygon points="56,88 64,88 66,112 60,118 54,112" fill="#c94661" stroke="#691f30" stroke-width="1"/>
+        <!-- 교복 뒤 사각 포인트 -->
+        <rect x="14" y="14" width="92" height="92" rx="4" fill="#d3dcf0" opacity="0.24"/>
+        <!-- 뒷머리 -->
+        <path d="M26,76 Q22,34 45,18 Q60,10 76,18 Q98,34 94,76 Q84,82 60,78 Q36,82 26,76 Z" fill="url(#pp-hair)" stroke="#0f1017" stroke-width="1.6"/>
+        <!-- 베이지 라인 네이비 교복 자켓 & 줄무늬 넥타이 -->
+        <path d="M10,120 Q24,84 60,80 Q96,84 110,120 Z" fill="url(#pp-jacket)" stroke="#0f121f" stroke-width="1.8"/>
+        <path d="M41,82 L60,114 L79,82 Z" fill="#f7f8fc" stroke="#b9c0d4" stroke-width="1.2"/>
+        <polygon points="56,88 64,88 66,95 60,118 54,95" fill="#294885" stroke="#16284d" stroke-width="1"/>
+        <line x1="55" y1="95" x2="65" y2="91" stroke="#eef4ff" stroke-width="1.6"/>
+        <line x1="55" y1="103" x2="65" y2="99" stroke="#eef4ff" stroke-width="1.6"/>
+        <line x1="57" y1="111" x2="63" y2="108" stroke="#eef4ff" stroke-width="1.6"/>
+        <path d="M36,83 L48,108" stroke="#c9b493" stroke-width="1.6" fill="none"/>
+        <path d="M84,83 L72,108" stroke="#c9b493" stroke-width="1.6" fill="none"/>
         <!-- 목 & 그림자 -->
-        <rect x="52" y="70" width="16" height="18" rx="4" fill="#eec1a8"/>
-        <path d="M51,72 Q60,80 69,72 Z" fill="#d9a18e"/>
-        <!-- 맑은 주인공 얼굴 -->
-        <path d="M39,49 Q39,70 60,78 Q81,70 81,49 Q81,28 60,28 Q39,28 39,49 Z" fill="url(#pp-skin)" stroke="#5c3e36" stroke-width="1.2"/>
-        <ellipse cx="45" cy="61.5" rx="4.8" ry="2.4" fill="#f58d9e" opacity="0.32"/>
-        <ellipse cx="75" cy="61.5" rx="4.8" ry="2.4" fill="#f58d9e" opacity="0.32"/>
-        <!-- 왼쪽 눈 (별빛·황금 반사) -->
-        <path d="M42.5,54.5 Q49,47.8 56,54.4 Q49.5,60.4 42.5,54.5 Z" fill="#fff"/>
-        <ellipse cx="49.5" cy="54.8" rx="4.6" ry="5.3" fill="url(#pp-eye)"/>
-        <ellipse cx="49.5" cy="55.2" rx="2.1" ry="2.6" fill="#131930"/>
-        <circle cx="47.4" cy="52.4" r="1.7" fill="#fff"/>
-        <circle cx="51.4" cy="57.4" r="0.95" fill="#fff0c4"/>
-        <path d="M41.2,53.4 Q49,46.4 56.6,53.8 Q49.2,49.2 41.2,53.4 Z" fill="#161a30"/>
+        <rect x="52" y="70" width="16" height="18" rx="4" fill="#ebc0aa"/>
+        <path d="M51,72 Q60,80 69,72 Z" fill="#d19d88"/>
+        <!-- 얼굴형 -->
+        <path d="M39,49 Q39,70 60,78 Q81,70 81,49 Q81,28 60,28 Q39,28 39,49 Z" fill="url(#pp-skin)" stroke="#593c35" stroke-width="1.2"/>
+        <!-- 볼터치 -->
+        <ellipse cx="45.5" cy="61.5" rx="5.5" ry="2.6" fill="#f29b9b" opacity="0.44"/>
+        <ellipse cx="74.5" cy="61.5" rx="5.5" ry="2.6" fill="#f29b9b" opacity="0.44"/>
+        <!-- 왼쪽 눈 -->
+        <path d="M42,54 Q49,49.5 56,54.2 Q49,59 42,54 Z" fill="#fff"/>
+        <ellipse cx="49.5" cy="54.2" rx="4.4" ry="4.5" fill="url(#pp-eye)"/>
+        <ellipse cx="49.5" cy="54.4" rx="2" ry="2.3" fill="#11131f"/>
+        <circle cx="47.6" cy="52.4" r="1.5" fill="#fff"/>
+        <path d="M40.8,52.6 Q49,48.2 56.8,53.8 Q49.2,50.8 40.8,52.6 Z" fill="#161824"/>
         <!-- 오른쪽 눈 -->
-        <path d="M77.5,54.5 Q71,47.8 64,54.4 Q70.5,60.4 77.5,54.5 Z" fill="#fff"/>
-        <ellipse cx="70.5" cy="54.8" rx="4.6" ry="5.3" fill="url(#pp-eye)"/>
-        <ellipse cx="70.5" cy="55.2" rx="2.1" ry="2.6" fill="#131930"/>
-        <circle cx="68.4" cy="52.4" r="1.7" fill="#fff"/>
-        <circle cx="72.4" cy="57.4" r="0.95" fill="#fff0c4"/>
-        <path d="M78.8,53.4 Q71,46.4 63.4,53.8 Q70.8,49.2 78.8,53.4 Z" fill="#161a30"/>
-        <!-- 눈썹 · 코 · 다부진 미소 -->
-        <path d="M42.8,45.8 Q49,43.6 55.2,45.8" stroke="#222745" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-        <path d="M64.8,45.8 Q71,43.6 77.2,45.8" stroke="#222745" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-        <path d="M60,60.5 L59,63" stroke="#d49b87" stroke-width="1.2" stroke-linecap="round"/>
-        <path d="M54.5,67.8 Q60,71.4 65.5,67.4" stroke="#b0615d" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-        <!-- 자연스러운 층진 단발/숏헤어 + 금빛 림라이트 -->
+        <path d="M78,54 Q71,49.5 64,54.2 Q71,59 78,54 Z" fill="#fff"/>
+        <ellipse cx="70.5" cy="54.2" rx="4.4" ry="4.5" fill="url(#pp-eye)"/>
+        <ellipse cx="70.5" cy="54.4" rx="2" ry="2.3" fill="#11131f"/>
+        <circle cx="68.6" cy="52.4" r="1.5" fill="#fff"/>
+        <path d="M79.2,52.6 Q71,48.2 63.2,53.8 Q70.8,50.8 79.2,52.6 Z" fill="#161824"/>
+        <!-- 눈썹 · 코 · 미소 -->
+        <path d="M42.5,46 Q49,44 55.5,46.2" stroke="#222430" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M64.5,46.2 Q71,44 77.5,46" stroke="#222430" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M60,60.5 L59.2,63" stroke="#cf9a88" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M54.5,67.8 Q60,71.2 65.5,67.4" stroke="#a66863" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <!-- 자연스러운 층진 흑발 앞머리 + 광택 -->
         <path d="M31,56 Q29,21 60,18 Q91,21 89,56 Q84,38 76,47 Q68,31 60,48 Q52,32 45,46 Q37,37 31,56 Z" fill="url(#pp-hair)" stroke="#111426" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M39,33 Q60,25 81,33" stroke="rgba(255,232,163,0.52)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-      </svg>`;
+        <path d="M39,33 Q60,25 81,33" stroke="rgba(255,232,163,0.45)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      </svg>`);
     } else if (speaker === 'SYSTEM') {
       frame.innerHTML = `<svg viewBox="0 0 120 120">
         <defs>
@@ -2649,13 +2676,13 @@
         <circle cx="60" cy="60" r="18" fill="rgba(103,183,255,0.78)" stroke="#fff" stroke-width="2" class="glow-pulse"/>
         <text x="60" y="65" text-anchor="middle" fill="#fffdf5" font-size="11.5" font-weight="800" letter-spacing="0.08em">SYS</text>
       </svg>`;
-    } else if (speaker === '민재' || speaker === '마르코' || speaker === '선생님') {
+    } else if (speaker === '진혁' || speaker === '마르코' || speaker === '선생님') {
       const isMarco = speaker === '마르코';
       const isTeach = speaker === '선생님';
       const bg1 = isMarco ? '#755436' : (isTeach ? '#3d6352' : '#3d5082');
-      const hair = isMarco ? '#e6e0d4' : (isTeach ? '#3d2f2b' : '#573c2a');
-      const coat = isMarco ? '#70492e' : (isTeach ? '#385c4f' : '#3b5b94');
-      frame.innerHTML = `<svg viewBox="0 0 120 120">
+      const coat = isMarco ? '#6b4c32' : (isTeach ? '#2f453e' : '#2b3b5c');
+      const hair = isMarco ? '#5c4b42' : (isTeach ? '#3b3330' : '#2e2524');
+      applyPortrait(`<svg viewBox="0 0 120 120">
         <defs>
           <radialGradient id="pn-bg" cx="50%" cy="28%" r="72%"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="#171626"/></radialGradient>
           <linearGradient id="pn-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff0e3"/><stop offset="100%" stop-color="#f0c5ab"/></linearGradient>
@@ -2673,7 +2700,49 @@
         <path d="M52,66 Q60,72.5 68,66" stroke="#a65b50" stroke-width="1.9" fill="none" stroke-linecap="round"/>
         <path d="M33,53 Q33,22 60,20 Q87,22 87,53 Q80,35 69,44 Q60,30 51,44 Q40,35 33,53 Z" fill="${hair}" stroke="#241c1d" stroke-width="1.5"/>
         <path d="M42,32 Q60,26 78,32" stroke="rgba(255,244,224,0.38)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-      </svg>`;
+      </svg>`);
+    } else if (speaker === 'PROTAG') {
+      applyPortrait(`<svg viewBox="0 0 120 120">
+        <defs>
+          <radialGradient id="pr-bg" cx="50%" cy="28%" r="72%"><stop offset="0%" stop-color="#3c4678"/><stop offset="100%" stop-color="#14182e"/></radialGradient>
+          <linearGradient id="pr-skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff4ec"/><stop offset="100%" stop-color="#f5ccb8"/></linearGradient>
+          <linearGradient id="pr-hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#363948"/><stop offset="55%" stop-color="#222430"/><stop offset="100%" stop-color="#13141c"/></linearGradient>
+          <linearGradient id="pr-eye" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e2230"/><stop offset="55%" stop-color="#48506b"/><stop offset="100%" stop-color="#9aa3bd"/></linearGradient>
+          <linearGradient id="pr-jacket" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2b314a"/><stop offset="100%" stop-color="#171b2b"/></linearGradient>
+        </defs>
+        <rect width="120" height="120" fill="url(#pr-bg)"/>
+        <rect x="14" y="14" width="92" height="92" rx="4" fill="#d3dcf0" opacity="0.24"/>
+        <path d="M26,76 Q22,34 45,18 Q60,10 76,18 Q98,34 94,76 Q84,82 60,78 Q36,82 26,76 Z" fill="url(#pr-hair)" stroke="#0f1017" stroke-width="1.6"/>
+        <path d="M10,120 Q24,84 60,80 Q96,84 110,120 Z" fill="url(#pr-jacket)" stroke="#0f121f" stroke-width="1.8"/>
+        <path d="M41,82 L60,114 L79,82 Z" fill="#f7f8fc" stroke="#b9c0d4" stroke-width="1.2"/>
+        <polygon points="56,88 64,88 66,95 60,118 54,95" fill="#294885" stroke="#16284d" stroke-width="1"/>
+        <line x1="55" y1="95" x2="65" y2="91" stroke="#eef4ff" stroke-width="1.6"/>
+        <line x1="55" y1="103" x2="65" y2="99" stroke="#eef4ff" stroke-width="1.6"/>
+        <line x1="57" y1="111" x2="63" y2="108" stroke="#eef4ff" stroke-width="1.6"/>
+        <path d="M36,83 L48,108" stroke="#c9b493" stroke-width="1.6" fill="none"/>
+        <path d="M84,83 L72,108" stroke="#c9b493" stroke-width="1.6" fill="none"/>
+        <rect x="52" y="70" width="16" height="18" rx="4" fill="#ebc0aa"/>
+        <path d="M51,72 Q60,80 69,72 Z" fill="#d19d88"/>
+        <path d="M39,49 Q39,70 60,78 Q81,70 81,49 Q81,28 60,28 Q39,28 39,49 Z" fill="url(#pr-skin)" stroke="#593c35" stroke-width="1.2"/>
+        <ellipse cx="45.5" cy="61.5" rx="5.5" ry="2.6" fill="#f29b9b" opacity="0.44"/>
+        <ellipse cx="74.5" cy="61.5" rx="5.5" ry="2.6" fill="#f29b9b" opacity="0.44"/>
+        <path d="M42,54 Q49,49.5 56,54.2 Q49,59 42,54 Z" fill="#fff"/>
+        <ellipse cx="49.5" cy="54.2" rx="4.4" ry="4.5" fill="url(#pr-eye)"/>
+        <ellipse cx="49.5" cy="54.4" rx="2" ry="2.3" fill="#11131f"/>
+        <circle cx="47.6" cy="52.4" r="1.5" fill="#fff"/>
+        <path d="M40.8,52.6 Q49,48.2 56.8,53.8 Q49.2,50.8 40.8,52.6 Z" fill="#161824"/>
+        <path d="M78,54 Q71,49.5 64,54.2 Q71,59 78,54 Z" fill="#fff"/>
+        <ellipse cx="70.5" cy="54.2" rx="4.4" ry="4.5" fill="url(#pr-eye)"/>
+        <ellipse cx="70.5" cy="54.4" rx="2" ry="2.3" fill="#11131f"/>
+        <circle cx="68.6" cy="52.4" r="1.5" fill="#fff"/>
+        <path d="M79.2,52.6 Q71,48.2 63.2,53.8 Q70.8,50.8 79.2,52.6 Z" fill="#161824"/>
+        <path d="M42.5,46 Q49,44 55.5,46.2" stroke="#222430" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M64.5,46.2 Q71,44 77.5,46" stroke="#222430" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M60,60.5 L59.2,63" stroke="#cf9a88" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M54.5,67.8 Q60,71.2 65.5,67.4" stroke="#a66863" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <path d="M31,56 Q29,21 60,18 Q91,21 89,56 Q84,38 76,47 Q68,31 60,48 Q52,32 45,46 Q37,37 31,56 Z" fill="url(#pr-hair)" stroke="#111426" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M38,32 Q60,24 82,34" stroke="rgba(186,222,255,0.52)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      </svg>`);
     } else {
       frame.innerHTML = `<svg viewBox="0 0 120 120">
         <defs>
