@@ -1301,7 +1301,7 @@
   <div id="titleScreen">
     <div class="title-eyebrow">ARCHIVE OF MARGINS · COMPLETE EDITION</div>
     <h1 class="title-h1">유리 도서관의 마법사:<br/>여백의 기록</h1>
-    <p class="title-sub">제1장~제10장 완역 비주얼 노벨 RPG</p>
+    <p class="title-sub">제1장~제19장 완역 비주얼 노벨 RPG</p>
     <div class="name-entry-wrap">
       <label class="name-entry-label" for="playerNameInput">주인공 이름</label>
       <input id="playerNameInput" class="name-entry-input" type="text" maxlength="12" value="" placeholder="예: 지우, 도윤, 하린" autocomplete="off" />
@@ -1389,7 +1389,7 @@
       <div class="boss-bar"><div id="bossHpFill" style="width:100%"></div></div>
       <div id="bossSubWrap" style="display:none; margin-top:6px;">
         <div style="display:flex; justify-content:space-between; font-size:11px; color:#f0c869; margin-bottom:2px;">
-          <span>시계탑 붕괴 진행도</span>
+          <span id="bossSubLabel">시계탑 붕괴 진행도</span>
           <span id="bossCollapseText">68%</span>
         </div>
         <div class="boss-bar" style="height:6px;"><div id="bossCollapseFill" style="width:68%; background:linear-gradient(90deg,#f0c869,#ff7b54);"></div></div>
@@ -1504,7 +1504,7 @@
     <div class="modal-shell">
       <div class="modal-card unfold-panel">
         <div class="modal-head">
-          <h2>챕터 선택 (제1장~제10장)</h2>
+          <h2>챕터 선택 (제1장~제19장)</h2>
           <button class="btn btn-sm" id="closeChapters">닫기</button>
         </div>
         <div id="chapterList"></div>
@@ -1533,8 +1533,8 @@
   <div id="endingModal" class="modal-back">
     <div class="modal-shell">
       <div class="modal-card unfold-panel" style="text-align:center;">
-        <div class="title-eyebrow" style="display:inline-block; margin-bottom:10px;">PART 2 COMPLETE</div>
-        <h2 style="margin:0 0 8px; font-family:var(--serif); color:#ffe8a3; font-size:24px;">여백의 지휘자 · 완결</h2>
+        <div class="title-eyebrow" style="display:inline-block; margin-bottom:10px;">PART 4 COMPLETE</div>
+        <h2 style="margin:0 0 8px; font-family:var(--serif); color:#ffe8a3; font-size:24px;">여백을 채우는 합창단 · 완결</h2>
         <p id="endingDesc" style="font-family:var(--serif); font-size:14.5px; line-height:1.7; color:#eae4ff; margin:0 0 14px;"></p>
         <div id="endingStats" class="sys-cell" style="text-align:left; margin-bottom:16px;"></div>
         <div style="display:flex; justify-content:center; gap:9px; flex-wrap:wrap;">
@@ -1669,7 +1669,13 @@
       bgm: 'classroom',
       boss: null,
       auto: false,
-      speedIdx: 1
+      speedIdx: 1,
+      // 제15장 각성 이후 합류하는 동료 진혁의 상태 (기존 저장 데이터와 호환)
+      jinhyukLv: 0,
+      jinhyukMp: 0,
+      jinhyukMaxMp: 0,
+      jinhyukTitle: '옆자리의 목격자',
+      jinhyukSkills: []
     };
   }
 
@@ -1697,7 +1703,12 @@
         scene: G.scene,
         bgm: G.bgm,
         auto: false,
-        speedIdx: G.speedIdx
+        speedIdx: G.speedIdx,
+        jinhyukLv: G.jinhyukLv || 0,
+        jinhyukMp: G.jinhyukMp || 0,
+        jinhyukMaxMp: G.jinhyukMaxMp || 0,
+        jinhyukTitle: G.jinhyukTitle || '옆자리의 목격자',
+        jinhyukSkills: Array.isArray(G.jinhyukSkills) ? G.jinhyukSkills.slice(0, 12) : []
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
     } catch (err) {
@@ -1733,7 +1744,12 @@
         bgm: typeof parsed.bgm === 'string' ? parsed.bgm : base.bgm,
         boss: null,
         auto: false,
-        speedIdx: Number.isFinite(parsed.speedIdx) ? Math.max(0, Math.min(SPEED_LEVELS.length - 1, parsed.speedIdx)) : 1
+        speedIdx: Number.isFinite(parsed.speedIdx) ? Math.max(0, Math.min(SPEED_LEVELS.length - 1, parsed.speedIdx)) : 1,
+        jinhyukLv: Number.isFinite(parsed.jinhyukLv) ? Math.max(0, parsed.jinhyukLv) : 0,
+        jinhyukMp: Number.isFinite(parsed.jinhyukMp) ? Math.max(0, parsed.jinhyukMp) : 0,
+        jinhyukMaxMp: Number.isFinite(parsed.jinhyukMaxMp) ? Math.max(0, parsed.jinhyukMaxMp) : 0,
+        jinhyukTitle: typeof parsed.jinhyukTitle === 'string' ? parsed.jinhyukTitle : base.jinhyukTitle,
+        jinhyukSkills: Array.isArray(parsed.jinhyukSkills) ? parsed.jinhyukSkills : []
       };
     } catch (err) {
       return null;
@@ -1845,15 +1861,20 @@
       if (this.muted || !this.ctx) return;
 
       const patterns = {
-        classroom: { ms: 720, type: 'sine', vol: 0.028, rain: true, notes: [261.6, 329.6, 392.0, 493.9, 329.6, 293.7, 349.2, 440.0] },
-        library:   { ms: 840, type: 'triangle', vol: 0.024, rain: true, notes: [220.0, 261.6, 329.6, 293.7, 196.0, 246.9, 329.6, 261.6] },
-        archive:   { ms: 620, type: 'sine', vol: 0.03, rain: false, notes: [329.6, 392.0, 493.9, 659.3, 587.3, 493.9, 392.0, 440.0] },
-        battle:    { ms: 320, type: 'sawtooth', vol: 0.014, rain: false, notes: [146.8, 174.6, 220.0, 174.6, 130.8, 164.8, 220.0, 196.0] },
-        lumen:     { ms: 520, type: 'triangle', vol: 0.028, rain: false, notes: [523.3, 659.3, 784.0, 659.3, 587.3, 740.0, 880.0, 784.0] },
-        mine:      { ms: 680, type: 'triangle', vol: 0.02, rain: false, notes: [196.0, 0, 233.1, 0, 185.0, 220.0, 0, 174.6] },
-        sunset:    { ms: 580, type: 'sine', vol: 0.03, rain: false, notes: [392.0, 493.9, 587.3, 784.0, 659.3, 587.3, 493.9, 523.3] }
+        classroom:       { ms: 720, type: 'sine',     vol: 0.028, rain: true,  notes: [261.6, 329.6, 392.0, 493.9, 329.6, 293.7, 349.2, 440.0] },
+        classroom_clear: { ms: 700, type: 'sine',     vol: 0.026, rain: false, notes: [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 349.2, 440.0] },
+        library:         { ms: 840, type: 'triangle', vol: 0.024, rain: true,  notes: [220.0, 261.6, 329.6, 293.7, 196.0, 246.9, 329.6, 261.6] },
+        archive:         { ms: 780, type: 'sine',     vol: 0.025, rain: false, notes: [293.7, 349.2, 440.0, 523.3, 440.0, 392.0, 329.6, 261.6] },
+        battle:          { ms: 260, type: 'triangle', vol: 0.028, rain: false, notes: [146.8, 0, 146.8, 174.6, 164.8, 0, 220.0, 196.0] },
+        lumen:           { ms: 540, type: 'sine',     vol: 0.028, rain: false, notes: [392.0, 440.0, 493.9, 587.3, 523.3, 493.9, 440.0, 392.0] },
+        mine:            { ms: 680, type: 'triangle', vol: 0.02,  rain: false, notes: [196.0, 0, 233.1, 0, 185.0, 220.0, 0, 174.6] },
+        sunset:          { ms: 580, type: 'sine',     vol: 0.03,  rain: false, notes: [392.0, 493.9, 587.3, 784.0, 659.3, 587.3, 493.9, 523.3] },
+        music_room:      { ms: 660, type: 'sine',     vol: 0.026, rain: false, notes: [261.6, 329.6, 392.0, 329.6, 220.0, 261.6, 329.6, 293.7] },
+        broadcast:       { ms: 460, type: 'triangle', vol: 0.02,  rain: false, notes: [233.1, 0, 220.0, 261.6, 174.6, 0, 196.0, 220.0] },
+        canyon:          { ms: 760, type: 'sine',     vol: 0.022, rain: false, notes: [164.8, 196.0, 0, 220.0, 146.8, 164.8, 0, 130.8] }
       };
-      const cfg = patterns[name] || patterns.archive;
+      const cfg = patterns[name] || patterns.archive || patterns.classroom;
+      if (!cfg) return;
       if (cfg.rain) this._startRain();
       this.bgmStep = 0;
       const tick = () => {
@@ -1912,8 +1933,54 @@
   };
 
   /* =========================================================
-     4. 제1장~제10장 전체 스토리 데이터
+     4. 제1장~제19장 전체 스토리 데이터
      ========================================================= */
+  // 챕터 선택으로 후반부에 바로 진입해도 기본 레벨·장비·동료 상태를 맞춰 주는 헬퍼
+  function ensurePart2Base(g) {
+    g.job = '임시 사서';
+    g.weapon = '초보 사서의 지휘봉';
+    if (g.lv < 6) {
+      g.lv = 6;
+      g.maxMp = Math.max(g.maxMp, 55);
+      g.mp = g.maxMp;
+    } else if (g.maxMp < 55) {
+      g.maxMp = 55;
+      g.mp = g.maxMp;
+    }
+    if (!g.title || g.title === '미등록 열람자' || g.title === '지워지지 않는 기록가') {
+      g.title = '여백의 지휘자';
+    }
+    ['각주(脚註) 고정', '기억의 밑줄 (패시브)', '전집 봉인 (임시 해방)', '선율 각주(旋律 脚註)'].forEach(s => addUnique(g.skills, s));
+    ['여백의 열쇠', '루멘의 합창 악보 (1/3)', '공명 튜너'].forEach(i => addUnique(g.items, i));
+  }
+
+  function ensurePart3Base(g) {
+    ensurePart2Base(g);
+    if (g.lv < 7) {
+      g.lv = 7;
+      g.maxMp = Math.max(g.maxMp, 65);
+      g.mp = g.maxMp;
+    } else if (g.maxMp < 65) {
+      g.maxMp = 65;
+      g.mp = g.maxMp;
+    }
+    addUnique(g.skills, '현실 각주(現實 脚註)');
+  }
+
+  function ensureJinhyukState(g, minLv, minMaxMp, skillList = []) {
+    if ((g.jinhyukLv || 0) < minLv) {
+      g.jinhyukLv = minLv;
+      g.jinhyukMaxMp = Math.max(g.jinhyukMaxMp || 0, minMaxMp);
+      g.jinhyukMp = g.jinhyukMaxMp;
+    } else if ((g.jinhyukMaxMp || 0) < minMaxMp) {
+      g.jinhyukMaxMp = minMaxMp;
+      g.jinhyukMp = Math.max(g.jinhyukMp || 0, minMaxMp);
+    }
+    if (!g.jinhyukTitle) g.jinhyukTitle = '옆자리의 목격자';
+    if (!Array.isArray(g.jinhyukSkills)) g.jinhyukSkills = [];
+    skillList.forEach(s => addUnique(g.jinhyukSkills, s));
+  }
+
   const CHAPTERS = [
     {
       title: '제1장 · 지워지지 않는 것들의 문',
@@ -2121,7 +2188,161 @@
         { s: 'SYSTEM', sys: true, sfx: 'levelup', t: '[제2부: 선율과 폐광] 완료!\n- 신규 칭호: 여백의 지휘자\n- 레벨 업! Lv. 4 → Lv. 6 (MP 55)', apply: (g) => { g.lv = Math.max(g.lv, 6); g.maxMp = Math.max(g.maxMp, 55); g.mp = g.maxMp; g.title = '여백의 지휘자'; addUnique(g.skills, '선율 각주(旋律 脚註)'); addUnique(g.items, '루멘의 합창 악보 (1/3)'); addUnique(g.items, '공명 튜너'); } },
         { s: '루나', t: '이제 알겠지, {N}? 문장은 혼자 적는 것보다, 누군가의 박자와 맞물릴 때 훨씬 멀리 가.', note: '문장은 혼자 적는 것보다, 누군가의 박자와 맞물릴 때 훨씬 멀리 가.' },
         { s: '카이', t: '악보 두 장이 더 남았어. 다음엔 네가 제일 싫어하는 ‘가사 없는 밤’이 기다리고 있을 거다. 무음의 협곡에서.' },
-        { s: '나레이션', t: '{N은} 주머니 속 여백의 열쇠를 살짝 만지작거렸다. 내일 아침엔 다시 교실로 돌아가겠지만, 다음 문이 열릴 때 자신의 문장들이 어떤 노래가 되어 있을지 벌써부터 기대가 되었다.', ending: true }
+        { s: '나레이션', t: '{N은} 주머니 속 여백의 열쇠를 살짝 만지작거렸다. 내일 아침엔 다시 교실로 돌아가겠지만, 다음 문이 열릴 때 자신의 문장들이 어떤 노래가 되어 있을지 벌써부터 기대가 되었다.' }
+      ]
+    },
+    {
+      title: '제11장 · 전학생의 출석 번호',
+      sub: '현실 무음화 · 전학생 루나',
+      scene: 'classroom_clear',
+      bgm: 'classroom',
+      beats: [
+        { s: '나레이션', scene: 'classroom_clear', bgm: 'classroom', boss: null, apply: ensurePart2Base, t: '열 번째 문장을 노트에 닫아 둔 다음 날 아침, 세상은 평소보다 조금 더 조용했다. 등굣길 횡단보도 신호등 소리가 삐, 삐— 울리다 끊기고, 운동장의 웃음소리도 한 박자씩 비틀어져 들렸다.' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[SYSTEM] 현실 세계의 침식 경고가 단계 상승했습니다.\n- 감지 현상: 미세 무음화 — 구두 언어와 환경음의 잔향 소실 중\n- 발생 구역: 현실 교정 반경 120m\n- 장신구 반응: [공명 튜너]가 미세하게 진동합니다.' },
+        { s: '진혁', t: '야, 너 오늘 좀 일찍 왔네? 근데 오늘 방송실 종소리 좀 이상하지 않았어? ‘딩동댕동’ 해야 되는데 ‘딩동—’ 하고 잘렸던데.' },
+        { s: '나레이션', t: '나는 국어 교과서 42쪽을 내려다보았다. 어제 되찾은 세 번째 줄 단어는 그대로였지만, 맨 아랫줄의 페이지 번호 42가 연필로 문지른 것처럼 흐릿해져 있었다.', note: '소리부터 얇아지는 날에는, 종이 가장자리가 먼저 바랜다.', action: { mission: '42쪽 아랫줄과 주머니 속 공명 튜너를 확인하세요', choices: [{ label: '흐릿해진 페이지 번호 42와 튜너 진동 살피기', primary: true }] } },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[경고] 무음화 진행도: 18%\n- 현상: 교실 내 고유명사 결속력 약화 시작\n- 추천 대응: 서고 진입 권장 …… 단, 학교 도서관 문고리 좌표가 외부 간섭으로 차단되었습니다.' },
+        { s: '나레이션', scene: 'classroom_board', bgm: 'classroom_clear', t: '도서관 문이 막혔다는 메시지에 숨이 멎을 뻔한 그때, 교실 앞문이 드르륵— 소리 나게 열렸다.' },
+        { s: '선생님', t: '자, 조용히 하고 자리 앉아라. 오늘부터 너희 반에서 같이 지낼 전학생이 왔다.' },
+        { s: '루나', sfx: 'chime', t: '안녕. 오늘 전학 온 루나야. 다들 잘 부탁해.' },
+        { s: '나레이션', t: '남색 교복 블레이저를 말끔하게 차려입은 연분홍빛 머리의 소녀, 익숙한 자홍빛 눈동자. 그녀가 입을 열자 천장 구석으로 빨려 들어가던 소음들이 잠시 멈칫하며 제자리로 돌아왔다.' },
+        { s: '진혁', t: '야, 너 저 애 알아? 왜 들어오자마자 너만 빤히 보냐?' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[SYSTEM] 특별 개체 현실 강림 감지!\n- 식별: 루나 (여백의 서고 수석 사서)\n- 위장 신분: 2학년 3반 전학생 · 출석번호 끝번\n- 보유 패시브(현실 보정): [사서의 잔향] — 반경 15m 내 무음화 속도 40% 억제' },
+        { s: '루나', t: '오랜만이네, 임시 사서. 내 자리, 바로 네 대각선 뒤야.' }
+      ]
+    },
+    {
+      title: '제12장 · 3교시 음악실의 텅 빈 오선지',
+      sub: '음악실 균열 · 가사 없는 지휘자',
+      scene: 'music_room',
+      bgm: 'music_room',
+      beats: [
+        { s: '나레이션', scene: 'music_room', bgm: 'music_room', boss: null, t: '3교시 직전 음악실로 이동하는 줄 맨 뒤에서 루나가 자연스럽게 내 보폭에 맞췄다. 복도 끝 음악실 문턱 앞에서만 햇살이 회색으로 꺾여 있었다.' },
+        { s: '루나', t: '도서관 문이 막혔길래 직접 넘어왔어. 여긴 생각보다 교복이 불편하네. 무음의 협곡 녀석들이 아예 네 학교를 먼저 노린 거야.' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[SYSTEM] 현실 균열 심화 경고!\n- 발생 위치: 본관 3층 음악실\n- 무음화 진행도: 18% → 46%\n- 퀘스트 발생: [제12장: 가사 없는 음악실]' },
+        { s: '나레이션', t: '음악실 안의 아이들은 전부 멍하니 정면만 바라보고 있었다. 진혁마저 입을 벙긋거렸지만 아무 소리도 나지 않았다.' },
+        { s: '나레이션', boss: 'boss4', bgm: 'battle', shake: true, sfx: 'slash', t: '그랜드 피아노 뚜껑이 저절로 열리며 건반의 흑백 경계가 녹아내렸다. 그 안에서 투명한 회오리—‘가사 없는 지휘자(분신체)’가 솟아올랐다!' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[경고] 현실 침식 개체 출현: 가사 없는 지휘자 (Lv. 7 · 분신체)\n- 디버프: [소리 먹힘] — 일반 문장 위력 50% 감소\n- 추천 대응: 루나의 [사서의 잔향]과 [선율 각주]를 연계하세요.' },
+        { s: '루나', t: '말이 안 들리면, 들리게 쓰면 되지!' },
+        { s: '나레이션', sfx: 'chime', t: '루나가 샤프를 휘두르자 금빛 오선지 다섯 줄이 교실 한가운데 펼쳐졌다. 나도 삼단 우산을 쥐어 은빛 지휘봉으로 바꾼 뒤, 오선지 위를 소리 없이 그었다.' },
+        { s: 'PROTAG', sfx: 'chime', t: '‘쿵, 짝, 쿵— 문장은 혼자 적는 것보다, 누군가의 박자와 맞물릴 때 훨씬 멀리 가.’' }
+      ]
+    },
+    {
+      title: '제13장 · 4교시 종이 울리기 전에',
+      sub: '카이의 난입 · 삼중 서사 공명 · 현실 각주',
+      scene: 'music_room',
+      boss: 'boss4',
+      bgm: 'battle',
+      beats: [
+        { s: '루나', t: '하나 더! 저 녀석, 박자를 놓치면 몸이 굳어! 젠장, 현실 페널티 때문에 마력이 모자라……!' },
+        { s: '나레이션', shake: true, sfx: 'slash', t: '바로 그 순간, 음악실 뒷문이 철컥— 열리며 날카로운 검은 선 하나가 회색 망토의 한가운데를 단숨에 찢어 놓았다.' },
+        { s: '카이', t: '……둘이서 뭐 하는 거야. 꼴사납게. 이딴 교복, 불편해서 죽겠네.' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[SYSTEM] 특별 개체 추가 합류!\n- 식별: 카이 (서고의 기록 집행관 · 임시 전학생)\n- 연계 효과: [삼중 서사 공명] 해방 가능!' },
+        { s: '나레이션', t: '루나의 [사서의 잔향], 카이의 [삭제 선], 그리고 내 [선율 각주]를 겹쳐 음악실의 소리를 되찾자!', battle: 'boss4' },
+        { s: 'SYSTEM', sys: true, boss: null, bgm: 'music_room', sfx: 'levelup', t: '[퀘스트 완료] [제12장: 가사 없는 음악실]\n- 무음화 진행도: 46% → 0% (현실 좌표 정상 복구)\n- 레벨 업! Lv. 6 → Lv. 7 (최대 MP 65)\n- 신규 스킬 획득: [현실 각주(現實 脚註)]\n- 보상: [침묵의 파편 (현실)], [루멘의 합창 악보 (2/3) 좌표 단서]', apply: (g) => { ensurePart2Base(g); g.lv = Math.max(g.lv, 7); g.maxMp = Math.max(g.maxMp, 65); g.mp = g.maxMp; addUnique(g.skills, '현실 각주(現實 脚註)'); addUnique(g.items, '침묵의 파편 (현실)'); } },
+        { s: '나레이션', sfx: 'chime', t: '딩동댕동—! 이번에는 네 음이 모두 맑게 울려 퍼졌다. 복도 끝으로 사라진 카이 대신, 루나가 장난스럽게 윙크를 보내왔다.' },
+        { s: '루나', t: '두 번째 악보 찾을 때까지는, 내가 네 옆자리 지킬 거니까.' }
+      ]
+    },
+    {
+      title: '제14장 · 옥상의 공백과 두 번째 전학생',
+      sub: '카이의 전학 · 4층 방송실 균열',
+      scene: 'classroom_board',
+      bgm: 'classroom_clear',
+      beats: [
+        { s: '나레이션', scene: 'classroom_board', bgm: 'classroom_clear', boss: null, apply: ensurePart3Base, t: '음악실에서 돌아온 다음 날 아침, 2학년 3반 교실 문이 다시 한 번 드르륵— 열렸다. 어제 루나가 섰던 교탁 옆 자리에 넥타이를 느슨하게 푼 카이가 삐딱하게 서 있었다.' },
+        { s: '카이', t: '……카이. 오늘부터 여기 다닌다.' },
+        { s: '진혁', t: '야, 쟤 어제 음악실 뒷문에 서 있던 애잖아!' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[SYSTEM] 현실 위장 신분 갱신\n- 카이 (서고의 기록 집행관): 2학년 3반 전학생 등록 완료\n- 경고: 본관 4층 방송실 및 옥상 일대에서 두 번째 균열 파동 감지\n- 연관 아이템: [루멘의 합창 악보 (2/3)] 잔향 반응 ↑' },
+        { s: '나레이션', scene: 'rooftop', bgm: 'broadcast', t: '점심시간이 되자마자 나, 루나, 카이는 옥상 계단으로 향했다. 그런데 3층 모퉁이를 돌기도 전에 매점 우유 팩을 든 진혁이 뒤에서 쫓아왔다.' },
+        { s: '진혁', t: '잠깐만! 야, {N}! 거짓말하네. 어제 음악실에서 다 봤다고. 너네 허공에 막 빛나는 줄 긋고, 피아노가 혼자 울리고…… 내가 헛것 본 게 아니지?' },
+        { s: '나레이션', shake: true, sfx: 'slash', t: '그때 4층 방송실 방향에서 치지지직— 날카로운 마이크 하울링이 복도 전체를 찢었다. 옥상 철문이 쾅— 열리며 검은 종이 파편들이 소용돌이쳤다!' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[긴급 경고] 현실 침식 구역 확장: 본관 4층 방송실 & 옥상\n- 무음화 진행도: 0% → 54% (급상승!)\n- 비고: 비각성자 ‘진혁’이 균열 반경 내부에 노출되었습니다!' }
+      ]
+    },
+    {
+      title: '제15장 · 옆자리의 각성자',
+      sub: '진혁의 상태창 생성 · 밑줄 강조',
+      scene: 'rooftop',
+      bgm: 'broadcast',
+      beats: [
+        { s: '진혁', t: '어, 어어?! 저게 뭐야! 내 발이 바닥에 붙은 것 같은데?!' },
+        { s: '나레이션', t: '회색 안개가 진혁의 교과서와 이름표부터 핥아 올렸다. 내가 지휘봉을 꺼내기도 전에, 진혁이 당황해하며 손에 쥔 삼색 볼펜으로 허공을 크게 휘둘렀다!' },
+        { s: '진혁', shake: true, sfx: 'chime', t: '오지 마! 아씨, 시험 범위 외우기도 바쁜데 이게 뭔 소리야!' },
+        { s: '나레이션', t: '그 순간, 진혁의 발밑에서 노란 형광펜 빛줄기가 둥글게 번지며 회색 안개를 튕겨 냈다. 맑은 전자음과 함께 허공에 투명한 유리판 창 두 개가 나란히 떠올랐다.', action: { mission: '진혁 눈앞에 떠오른 각성 상태창을 확인하세요', choices: [{ label: '진혁의 상태창 [밑줄 강조] 동기화하기', primary: true, note: '복잡한 문장보다 핵심 한 줄이 더 빠를 때도 있다.' }] } },
+        { s: 'SYSTEM', sys: true, sfx: 'levelup', t: '[SYSTEM] 신규 미등록 열람자 강제 각성!\n- 대상 식별: 진혁 (보조 서기 · Lv. 1)\n- 칭호: 옆자리의 목격자 | MP: 20 / 20\n- 장비: 삼색 볼펜 (등급: 일반 · 변환 대기)\n- 고유 스킬: [밑줄 강조] — 아군의 문장 위력과 지속 시간을 1.5배 증폭합니다.', apply: (g) => { ensurePart3Base(g); ensureJinhyukState(g, 1, 20, ['밑줄 강조']); } },
+        { s: '진혁', t: '……우와. 야, {N}. 이거…… 게임이야? 나 지금 ‘보조 서기’ 뜬 거 맞냐?' },
+        { s: '루나', t: '오, {N} 친구라 그런지 각성이 빠르네! 방금 그거, 아군 마법 증폭하는 서포터 스킬이야.' },
+        { s: '카이', t: '말투는 그만하고 올라가. 방송실 문이 닫히기 전에 뚫어야 해.' },
+        { s: '진혁', t: '좋아, 어차피 시험 공부도 하기 싫었는데. 네가 쓰는 그 이상한 주문, 내가 형광펜으로 쫙쫙 그어 줄게.' }
+      ]
+    },
+    {
+      title: '제16장 · 방송실의 두 번째 악보',
+      sub: '잡음의 아나운서 · 4인 합동 전투 · 악보(2/3)',
+      scene: 'broadcast_room',
+      bgm: 'broadcast',
+      beats: [
+        { s: '나레이션', scene: 'broadcast_room', bgm: 'broadcast', boss: null, apply: (g) => { ensurePart3Base(g); ensureJinhyukState(g, 1, 20, ['밑줄 강조']); }, t: '4층 방송실 문은 회색 테이프로 칭칭 감긴 듯 봉인되어 있었다. 붉은 ON AIR 불빛 아래로 거대한 스피커 두 대를 팔처럼 단 마물이 웅웅거리며 울렸다.' },
+        { s: '나레이션', boss: 'boss5', bgm: 'battle', shake: true, sfx: 'slash', t: '카이의 [삭제 선]이 방송실 문을 갈라 버리자, 코어에 두 번째 합창 악보를 품은 ‘잡음의 아나운서’가 모습을 드러냈다!' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[보스 출현] 잡음의 아나운서 (Lv. 8)\n- 특성: 교내 전체에 [가사 소실] 노이즈 송출\n- 보유 아이템: [루멘의 합창 악보 (2/3)]\n- 파티 구성: {N} (Lv.7) · 루나 · 카이 · 진혁 (Lv.1 · 합류!)' },
+        { s: '진혁', t: '간다! {N}, 지금 네가 제일 잘하는 걸로 한 줄만 세게 적어!' },
+        { s: '나레이션', t: '진혁의 노란 형광빛 [밑줄 강조]가 내 지휘봉 끝에 휘감겼다. 네 사람의 호흡을 모아 방송실의 노이즈를 부수자!', battle: 'boss5' },
+        { s: 'SYSTEM', sys: true, boss: null, bgm: 'broadcast', sfx: 'levelup', t: '[퀘스트 완료] [제16장: 방송실의 두 번째 악보]\n- 무음화 진행도: 54% → 0% (완전 복구)\n- 핵심 아이템 획득: [루멘의 합창 악보 (2/3)]\n- {N} 레벨 업: Lv. 7 → Lv. 8 (MP 75)\n- 진혁 레벨 업: Lv. 1 → Lv. 3 (MP 30) · 신규 패시브 [핵심 요약]', apply: (g) => { ensurePart3Base(g); g.lv = Math.max(g.lv, 8); g.maxMp = Math.max(g.maxMp, 75); g.mp = g.maxMp; ensureJinhyukState(g, 3, 30, ['밑줄 강조', '핵심 요약 (패시브)']); addUnique(g.items, '루멘의 합창 악보 (2/3)'); } },
+        { s: '진혁', t: '하아…… 야, 이거 진짜 대박인데? 그럼 우리 이제, 남은 악보 한 장만 찾으면 끝나는 거냐?' },
+        { s: '루나', t: '응. 마지막 악보는 무음의 협곡에 있어.' },
+        { s: '카이', t: '……늦으면 학교 축제고 뭐고 다 백지 될 테니까, 이번 주말에 제대로 준비해 둬.' }
+      ]
+    },
+    {
+      title: '제17장 · 주말의 유리 도서관',
+      sub: '진혁의 정식 입국 · 무음의 협곡 출항',
+      scene: 'library_hall',
+      bgm: 'library',
+      beats: [
+        { s: '나레이션', scene: 'library_hall', bgm: 'library', boss: null, apply: (g) => { ensurePart3Base(g); g.lv = Math.max(g.lv, 8); g.maxMp = Math.max(g.maxMp, 75); g.mp = g.maxMp; ensureJinhyukState(g, 3, 30, ['밑줄 강조', '핵심 요약 (패시브)']); addUnique(g.items, '루멘의 합창 악보 (2/3)'); }, t: '토요일 오후, 학교 도서관 가장 구석진 인문학 서가 앞. 은빛 윤곽을 띠는 밤색 나무 문을 보며 진혁이 입을 쩍 벌렸다.' },
+        { s: '진혁', t: '……야, 진짜 여기 문이 생겼네? 나 어제까지 여기가 그냥 콘크리트 벽인 줄 알았는데.' },
+        { s: 'PROTAG', sfx: 'door', t: '처음 보면 다 그래. 문고리 잡을 때 숨 참지 말고.', action: { mission: '[여백의 열쇠]로 서고의 문을 여세요', choices: [{ label: '[여백의 열쇠]를 문고리에 대고 문 열기', primary: true }] } },
+        { s: '나레이션', scene: 'archive', bgm: 'archive', sfx: 'chime', t: '끼익— 문이 완전히 열리자, 낮과 밤이 겹친 보랏빛 하늘 아래 수백 개의 책장이 떠다니는 유리 수면이 펼쳐졌다.' },
+        { s: '진혁', t: '우와아아……! 미쳤다, 이거 완전 딴 세상인데?' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[SYSTEM] 신규 열람자 정식 입국 승인!\n- 식별: 진혁 (보조 서기 · Lv. 3)\n- 환영 보정: [핵심 요약] 활성화 — 서고 내부 MP 자연 회복 +20%\n- 개방 항로: [여명 마을 루멘] → 남쪽 [무음의 협곡]' },
+        { s: '루나', t: '오늘이 진짜 마지막 악보야. [루멘의 합창 악보 (3/3)]만 회수하면 학교랑 서고의 무음화도 전부 멈출 거야.' },
+        { s: '나레이션', scene: 'lumen', bgm: 'lumen', t: '네 사람은 유리 수면을 건너 루멘 마을 외곽의 돌다리를 지났다. 따뜻한 햇살이 점점 옅어지더니, 이내 소리가 뚝 끊기는 거대한 검은 협곡의 절벽이 모습을 드러냈다.' }
+      ]
+    },
+    {
+      title: '제18장 · 소리가 가라앉는 협곡',
+      sub: '절대 정적 디버프 · 침묵의 문지기',
+      scene: 'silence_canyon',
+      bgm: 'canyon',
+      beats: [
+        { s: '나레이션', scene: 'silence_canyon', bgm: 'canyon', boss: null, t: '협곡 안으로 들어서자 바람 소리도, 발소리도 절반 이하로 줄어들었다. 바위 틈 사이마다 하얗게 바랜 악보 조각들이 마른 낙엽처럼 흩날리고 있었다.' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[SYSTEM] 특수 던전 진입: 무음의 협곡 (심층)\n- 환경 효과: [절대 정적] — 소리 스킬 MP 소모 +20%\n- 진혁 패시브 [핵심 요약] 발동: 패널티 상쇄! (실질 MP 소모 증가: 0%)' },
+        { s: '진혁', t: '오! 방금 내 패시브가 이 던전 디버프를 막아 줬다고?' },
+        { s: '카이', t: '……쓸모가 아예 없진 않네.' },
+        { s: '진혁', t: '칭찬이면 그냥 칭찬이라고 해!' },
+        { s: '나레이션', boss: 'boss6', bgm: 'battle', shake: true, sfx: 'slash', t: '협곡 끝자락, 회색 석문 앞에 도착한 순간 바위벽이 갈라지며 거대한 석상—‘침묵의 문지기’가 두 눈을 떴다!' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[최종 보스 출현] 침묵의 문지기 (Lv. 10)\n- 특성: 모든 문장을 ‘빈칸’으로 되돌리는 파동 방출\n- 보유 아이템: [루멘의 합창 악보 (3/3)] (흉부 코어 내부)\n- 파티 구성: {N} (Lv.8) · 루나 · 카이 · 진혁 (Lv.3)' },
+        { s: 'PROTAG', t: '말이 안 닿아도 상관없어! 내 노트가 있잖아!' },
+        { s: '진혁', t: '야, {N}! 이번엔 내가 두 줄로 그어 줄게! 진짜 끝내 버리자!' }
+      ]
+    },
+    {
+      title: '제19장 · 마지막 악장과 네 사람의 합창',
+      sub: '사중 서사 공명 · 합창 악보(3/3) 완성',
+      scene: 'silence_canyon',
+      boss: 'boss6',
+      bgm: 'battle',
+      beats: [
+        { s: '나레이션', t: '루나의 금빛 오선지, 카이의 검은 [삭제 선], 진혁의 노란빛·붉은빛 [밑줄 강조 ×2], 그리고 내 스프링 노트의 [전집 봉인]이 하나로 겹쳐진다!', note: '지워진 밤의 끝에서도, 우리가 함께 부른 이름은 결코 사라지지 않는다.' },
+        { s: 'SYSTEM', sys: true, sfx: 'ping', t: '[4인 연계 스킬 해방] [사중 서사 공명]!\n- 루나 [사서의 잔향] + 카이 [삭제 선] + 진혁 [밑줄 강조 ×2] + {N} [전집(全集) 봉인]' },
+        { s: '나레이션', t: '네 사람의 마력을 하나로 엮어 침묵의 문지기를 정화하고 마지막 악보를 되찾자!', battle: 'boss6' },
+        { s: 'SYSTEM', sys: true, boss: null, scene: 'lumen_sunset', bgm: 'sunset', sfx: 'levelup', t: '[제4부: 무음의 협곡] 클리어!\n- 핵심 아이템 획득: [루멘의 합창 악보 (3/3)] — 수집 완료!\n- {N} 레벨 업: Lv. 8 → Lv. 10 (최대 MP 95)\n- 진혁 레벨 업: Lv. 3 → Lv. 6 (최대 MP 50)\n- 신규 칭호 획득: [여백을 채우는 합창단]', apply: (g) => { ensurePart3Base(g); g.lv = Math.max(g.lv, 10); g.maxMp = Math.max(g.maxMp, 95); g.mp = g.maxMp; g.title = '여백을 채우는 합창단'; ensureJinhyukState(g, 6, 50, ['밑줄 강조', '핵심 요약 (패시브)', '밑줄 강조 ×2']); addUnique(g.items, '루멘의 합창 악보 (3/3)'); } },
+        { s: '나레이션', sfx: 'chime', t: '루나가 세 장의 악보를 겹쳐 들자, 악보들이 은은한 금빛을 내며 하나로 맞물렸다.' },
+        { s: '진혁', t: '……해냈어. 진짜로 다 모았어!' },
+        { s: '카이', t: '이제 루멘 마을의 오르골 탑으로 돌아가자. 거기서 이 세 장을 한꺼번에 꽂으면…… 이쪽도, 너희 학교도 전부 제자리를 찾을 거야.' },
+        { s: '나레이션', t: '보랏빛 하늘 너머로, 여명 마을 루멘에서 울려 오는 듯한 맑은 종소리가 들리기 시작했다. 네 사람의 이야기는 이제 결말이 아니라, 진짜 첫 번째 합창을 앞두고 있었다.', ending: true }
       ]
     }
   ];
@@ -2301,6 +2522,138 @@
           <!-- 보스 네임 배너 -->
           <rect x="-98" y="-176" width="196" height="30" rx="15" fill="rgba(18,12,34,0.86)" stroke="#ffe8a3" stroke-width="1.8"/>
           <text x="0" y="-155" text-anchor="middle" fill="#ffe8a3" font-size="14.5" font-weight="800" font-family="Noto Sans KR">침묵의 메트로놈</text>
+        </g>`;
+    }
+    if (bossKey === 'boss4') {
+      return `
+        <defs>
+          <radialGradient id="b4-aura" cx="50%" cy="46%" r="54%">
+            <stop offset="0%" stop-color="rgba(210,220,240,0.42)"/>
+            <stop offset="56%" stop-color="rgba(96,88,128,0.26)"/>
+            <stop offset="100%" stop-color="rgba(18,16,32,0)"/>
+          </radialGradient>
+          <linearGradient id="b4-coat" x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0%" stop-color="#4e5063"/>
+            <stop offset="54%" stop-color="#292a38"/>
+            <stop offset="100%" stop-color="#14141d"/>
+          </linearGradient>
+        </defs>
+        <g transform="translate(600, 288)" class="float-a">
+          <ellipse cx="0" cy="142" rx="164" ry="24" fill="rgba(6,6,14,0.52)"/>
+          <circle cx="0" cy="-14" r="196" fill="url(#b4-aura)" class="aura-breath"/>
+          <g class="spin-slow" opacity="0.58">
+            <circle cx="0" cy="-16" r="136" fill="none" stroke="#c8cfde" stroke-width="1.6" stroke-dasharray="14 10"/>
+          </g>
+          <!-- 회색 오선지 소용돌이 -->
+          <path d="M-212,24 Q-108,-68 0,-20 Q112,28 214,-56" fill="none" stroke="rgba(220,226,240,0.5)" stroke-width="2.5"/>
+          <path d="M-200,44 Q-96,-48 12,0 Q124,48 226,-36" fill="none" stroke="rgba(180,192,220,0.42)" stroke-width="2"/>
+          <!-- 지휘자의 빈 망토와 부러진 지휘봉 -->
+          <path d="M-112,118 L-94,-42 L-38,-96 L0,-84 L38,-96 L94,-42 L112,118 L54,84 L0,114 L-54,84 Z" fill="url(#b4-coat)" stroke="#d8deeb" stroke-width="2.2" stroke-linejoin="round"/>
+          <ellipse cx="0" cy="-98" rx="34" ry="42" fill="#e6e9f2" stroke="#53566e" stroke-width="2.4"/>
+          <line x1="-18" y1="-102" x2="-4" y2="-96" stroke="#181924" stroke-width="4" stroke-linecap="round"/>
+          <line x1="18" y1="-102" x2="4" y2="-96" stroke="#181924" stroke-width="4" stroke-linecap="round"/>
+          <line x1="88" y1="-26" x2="178" y2="-88" stroke="#f0f4ff" stroke-width="4.5" stroke-linecap="round"/>
+          <text x="-152" y="-36" fill="#d0d8eb" font-size="26" font-weight="800" class="twinkle">𝄽</text>
+          <text x="150" y="34" fill="#ffe8a3" font-size="22" font-weight="800" class="twinkle" style="animation-delay:0.8s">♪</text>
+          <rect x="-126" y="-186" width="252" height="30" rx="15" fill="rgba(18,16,32,0.86)" stroke="#cfd7ea" stroke-width="1.6"/>
+          <text x="0" y="-165" text-anchor="middle" fill="#eef3ff" font-size="14" font-weight="800" font-family="Noto Sans KR">가사 없는 지휘자 (분신체)</text>
+        </g>`;
+    }
+    if (bossKey === 'boss5') {
+      return `
+        <defs>
+          <radialGradient id="b5-aura" cx="50%" cy="46%" r="54%">
+            <stop offset="0%" stop-color="rgba(255,98,128,0.44)"/>
+            <stop offset="52%" stop-color="rgba(92,164,255,0.22)"/>
+            <stop offset="100%" stop-color="rgba(18,12,26,0)"/>
+          </radialGradient>
+          <linearGradient id="b5-metal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#4e546b"/>
+            <stop offset="56%" stop-color="#282b3b"/>
+            <stop offset="100%" stop-color="#141621"/>
+          </linearGradient>
+        </defs>
+        <g transform="translate(600, 286)" class="float-b">
+          <ellipse cx="0" cy="144" rx="194" ry="26" fill="rgba(8,5,16,0.58)"/>
+          <circle cx="0" cy="-16" r="208" fill="url(#b5-aura)" class="aura-breath"/>
+          <!-- 방송 노이즈 파형 링 -->
+          <circle cx="0" cy="-18" r="144" fill="none" stroke="rgba(255,107,139,0.45)" stroke-width="2.2" stroke-dasharray="12 10" class="spin-slow"/>
+          <circle cx="0" cy="-18" r="164" fill="none" stroke="rgba(255,224,130,0.34)" stroke-width="1.6" stroke-dasharray="8 16" class="spin-slow-rev"/>
+          <!-- 양팔 스피커 박스 -->
+          <g transform="translate(-148, -12) rotate(-10)">
+            <rect x="-46" y="-66" width="92" height="132" rx="10" fill="url(#b5-metal)" stroke="#ff7d99" stroke-width="2.8"/>
+            <circle cx="0" cy="-22" r="26" fill="#181924" stroke="#9aa3bd" stroke-width="3"/>
+            <circle cx="0" cy="34" r="18" fill="#181924" stroke="#9aa3bd" stroke-width="2.5"/>
+            <circle cx="0" cy="-22" r="8" fill="#ff6b8b" class="glow-pulse"/>
+          </g>
+          <g transform="translate(148, -12) rotate(10)">
+            <rect x="-46" y="-66" width="92" height="132" rx="10" fill="url(#b5-metal)" stroke="#67b7ff" stroke-width="2.8"/>
+            <circle cx="0" cy="-22" r="26" fill="#181924" stroke="#9aa3bd" stroke-width="3"/>
+            <circle cx="0" cy="34" r="18" fill="#181924" stroke="#9aa3bd" stroke-width="2.5"/>
+            <circle cx="0" cy="-22" r="8" fill="#67b7ff" class="glow-pulse"/>
+          </g>
+          <!-- 중앙 아나운서 흉부 + 봉인된 두 번째 악보 코어 -->
+          <path d="M-92,108 L-76,-72 L0,-112 L76,-72 L92,108 Z" fill="url(#b5-metal)" stroke="#e4dbff" stroke-width="2.8" stroke-linejoin="round"/>
+          <ellipse cx="0" cy="-108" rx="34" ry="40" fill="#232638" stroke="#ff7d99" stroke-width="2.8"/>
+          <line x1="-22" y1="-116" x2="22" y2="-116" stroke="#ff9ab0" stroke-width="3"/>
+          <line x1="-26" y1="-104" x2="26" y2="-104" stroke="#ff9ab0" stroke-width="3"/>
+          <line x1="-20" y1="-92" x2="20" y2="-92" stroke="#ff9ab0" stroke-width="3"/>
+          <!-- ON AIR 배지 & 악보 2/3 빛 -->
+          <rect x="-46" y="-36" width="92" height="28" rx="6" fill="#5e1628" stroke="#ff7d99" stroke-width="2"/>
+          <text x="0" y="-17" text-anchor="middle" fill="#ffd9e2" font-size="13" font-weight="800" class="glow-pulse">ON AIR</text>
+          <rect x="-26" y="12" width="52" height="62" rx="4" fill="#fff8df" stroke="#f0c869" stroke-width="2.6" class="glow-pulse"/>
+          <line x1="-14" y1="28" x2="14" y2="28" stroke="#c9963c" stroke-width="2"/>
+          <line x1="-14" y1="42" x2="14" y2="42" stroke="#c9963c" stroke-width="2"/>
+          <text x="0" y="64" text-anchor="middle" fill="#7d5210" font-size="11" font-weight="800">2 / 3</text>
+          <rect x="-106" y="-196" width="212" height="30" rx="15" fill="rgba(22,12,26,0.88)" stroke="#ff9ab0" stroke-width="1.8"/>
+          <text x="0" y="-175" text-anchor="middle" fill="#ffe6ee" font-size="14.5" font-weight="800" font-family="Noto Sans KR">잡음의 아나운서</text>
+        </g>`;
+    }
+    if (bossKey === 'boss6') {
+      return `
+        <defs>
+          <radialGradient id="b6-aura" cx="50%" cy="46%" r="54%">
+            <stop offset="0%" stop-color="rgba(186,214,255,0.48)"/>
+            <stop offset="52%" stop-color="rgba(148,118,224,0.28)"/>
+            <stop offset="100%" stop-color="rgba(14,12,28,0)"/>
+          </radialGradient>
+          <linearGradient id="b6-stone" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#8c92a8"/>
+            <stop offset="52%" stop-color="#4e5266"/>
+            <stop offset="100%" stop-color="#272936"/>
+          </linearGradient>
+          <radialGradient id="b6-core" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fffdf0"/>
+            <stop offset="48%" stop-color="#9ad8ff"/>
+            <stop offset="100%" stop-color="#1c1f33"/>
+          </radialGradient>
+        </defs>
+        <g transform="translate(600, 286)" class="float-c">
+          <ellipse cx="0" cy="148" rx="224" ry="30" fill="rgba(6,6,18,0.62)"/>
+          <circle cx="0" cy="-22" r="228" fill="url(#b6-aura)" class="aura-breath"/>
+          <g class="spin-slow">
+            <circle cx="0" cy="-34" r="184" fill="none" stroke="#c8e2ff" stroke-width="2.2" stroke-dasharray="18 10 6 12"/>
+          </g>
+          <!-- 떠다니는 거대 석판 파편 날개 -->
+          <polygon points="-152,-96 -258,-134 -226,12 -140,18" fill="url(#b6-stone)" stroke="#dce8ff" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="152,-96 258,-134 226,12 140,18" fill="url(#b6-stone)" stroke="#dce8ff" stroke-width="2.2" stroke-linejoin="round"/>
+          <polygon points="-182,16 -248,96 -160,118 -130,36" fill="#3a3e4f" stroke="#a6b6d4" stroke-width="2"/>
+          <polygon points="182,16 248,96 160,118 130,36" fill="#3a3e4f" stroke="#a6b6d4" stroke-width="2"/>
+          <!-- 침묵의 문지기 석상 본체 -->
+          <path d="M-136,122 L-116,-78 L-58,-156 L0,-168 L58,-156 L116,-78 L136,122 L56,102 L0,128 L-56,102 Z" fill="url(#b6-stone)" stroke="#e4edff" stroke-width="3" stroke-linejoin="round"/>
+          <!-- 균열 은빛 룬 선 -->
+          <path d="M-64,-118 L-28,-74 L-58,-18" fill="none" stroke="#d9f0ff" stroke-width="2.4" opacity="0.8"/>
+          <path d="M64,-118 L28,-74 L58,-18" fill="none" stroke="#d9f0ff" stroke-width="2.4" opacity="0.8"/>
+          <!-- 두 눈 -->
+          <polygon points="-50,-92 -14,-84 -44,-74" fill="#ffffff" class="glow-pulse"/>
+          <polygon points="50,-92 14,-84 44,-74" fill="#ffffff" class="glow-pulse"/>
+          <!-- 흉부 마지막 악보 코어 (3/3) -->
+          <circle cx="0" cy="-14" r="56" fill="#181b2b" stroke="#ffe8a3" stroke-width="3.6"/>
+          <circle cx="0" cy="-14" r="40" fill="url(#b6-core)"/>
+          <rect x="-24" y="-42" width="48" height="56" rx="4" fill="#fffaf0" stroke="#e0ad3e" stroke-width="2.2"/>
+          <text x="0" y="-8" text-anchor="middle" fill="#6b440e" font-size="12" font-weight="800">3 / 3</text>
+          <rect x="-102" y="-208" width="204" height="30" rx="15" fill="rgba(16,18,36,0.88)" stroke="#cfe6ff" stroke-width="1.8"/>
+          <text x="0" y="-187" text-anchor="middle" fill="#eaf4ff" font-size="14.5" font-weight="800" font-family="Noto Sans KR">침묵의 문지기</text>
         </g>`;
     }
     return '';
@@ -2910,6 +3263,159 @@
         <rect x="444" y="492" width="312" height="10" rx="3" fill="#4f392d"/>
         <rect x="404" y="546" width="392" height="12" rx="3" fill="#4f392d"/>
         <rect x="352" y="612" width="496" height="14" rx="3" fill="#4f392d"/>`;
+    } else if (sceneKey === 'music_room') {
+      html = `
+        <defs>
+          <linearGradient id="mr-wall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4e4054"/>
+            <stop offset="68%" stop-color="#352a3b"/>
+            <stop offset="100%" stop-color="#221b29"/>
+          </linearGradient>
+          <linearGradient id="mr-win" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#76a9d6"/>
+            <stop offset="56%" stop-color="#9ca6ba"/>
+            <stop offset="100%" stop-color="#878891"/>
+          </linearGradient>
+          <linearGradient id="mr-floor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5c3f2e"/>
+            <stop offset="100%" stop-color="#2e1e17"/>
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#mr-wall)"/>
+        <!-- 창가 (회색으로 살짝 꺾인 아침 햇살) -->
+        <rect x="78" y="62" width="360" height="316" rx="6" fill="url(#mr-win)" stroke="#241c29" stroke-width="12"/>
+        <line x1="258" y1="62" x2="258" y2="378" stroke="#241c29" stroke-width="8"/>
+        <line x1="78" y1="220" x2="438" y2="220" stroke="#241c29" stroke-width="8"/>
+        <!-- 우측 방음 벽면 & 회색 침식 구름 -->
+        <rect x="640" y="72" width="490" height="304" rx="8" fill="#2d2433" stroke="#1a1421" stroke-width="6"/>
+        <ellipse cx="990" cy="148" rx="180" ry="88" fill="rgba(160,166,184,0.22)" class="aura-breath"/>
+        <!-- 원목 마룻바닥 -->
+        <rect y="438" width="1200" height="262" fill="url(#mr-floor)"/>
+        <!-- 공중을 가로지르는 금빛 오선지 -->
+        <g opacity="0.58" class="light-sweep">
+          <path d="M0,256 Q340,180 680,264 T1200,220" fill="none" stroke="#ffe8a3" stroke-width="1.8"/>
+          <path d="M0,270 Q340,194 680,278 T1200,234" fill="none" stroke="#ffe8a3" stroke-width="1.8"/>
+          <path d="M0,284 Q340,208 680,292 T1200,248" fill="none" stroke="#ffe8a3" stroke-width="1.8"/>
+          <path d="M0,298 Q340,222 680,306 T1200,262" fill="none" stroke="#ffe8a3" stroke-width="1.8"/>
+          <path d="M0,312 Q340,236 680,320 T1200,276" fill="none" stroke="#ffe8a3" stroke-width="1.8"/>
+        </g>
+        <!-- 그랜드 피아노 실루엣 & 빛나는 건반 -->
+        <g transform="translate(460, 290)">
+          <polygon points="32,84 220,-26 302,16 146,106" fill="#181521" stroke="#453d5c" stroke-width="3"/>
+          <rect x="0" y="88" width="230" height="72" rx="10" fill="#1e1a29" stroke="#3c3452" stroke-width="3"/>
+          <rect x="18" y="102" width="194" height="20" rx="2" fill="#f7f4eb"/>
+          <rect x="34" y="102" width="10" height="12" fill="#181521"/><rect x="52" y="102" width="10" height="12" fill="#181521"/>
+          <rect x="86" y="102" width="10" height="12" fill="#181521"/><rect x="104" y="102" width="10" height="12" fill="#181521"/><rect x="122" y="102" width="10" height="12" fill="#181521"/>
+          <rect x="156" y="102" width="10" height="12" fill="#181521"/><rect x="174" y="102" width="10" height="12" fill="#181521"/>
+          <rect x="18" y="160" width="18" height="72" fill="#14111c"/>
+          <rect x="194" y="160" width="18" height="72" fill="#14111c"/>
+          <circle cx="96" cy="112" r="22" fill="rgba(255,232,163,0.42)" class="glow-pulse"/>
+        </g>`;
+    } else if (sceneKey === 'rooftop') {
+      html = `
+        <defs>
+          <linearGradient id="rt-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1d2248"/>
+            <stop offset="48%" stop-color="#5d4c7a"/>
+            <stop offset="86%" stop-color="#b87d8a"/>
+            <stop offset="100%" stop-color="#e8b896"/>
+          </linearGradient>
+          <linearGradient id="rt-floor" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#57596e"/>
+            <stop offset="100%" stop-color="#2b2c3b"/>
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="456" fill="url(#rt-sky)"/>
+        <rect x="86" y="346" width="160" height="120" fill="#2c314d" opacity="0.68"/>
+        <rect x="290" y="316" width="110" height="150" fill="#262b45" opacity="0.65"/>
+        <rect x="820" y="328" width="140" height="138" fill="#2c314d" opacity="0.66"/>
+        <rect x="980" y="348" width="160" height="118" fill="#242942" opacity="0.72"/>
+        <!-- 철망 펜스 -->
+        <rect x="0" y="256" width="1200" height="190" fill="rgba(22,26,46,0.22)"/>
+        <line x1="0" y1="256" x2="1200" y2="256" stroke="#222538" stroke-width="8"/>
+        <line x1="0" y1="352" x2="1200" y2="352" stroke="#222538" stroke-width="4"/>
+        <line x1="240" y1="256" x2="240" y2="456" stroke="#222538" stroke-width="6"/>
+        <line x1="600" y1="256" x2="600" y2="456" stroke="#222538" stroke-width="6"/>
+        <line x1="960" y1="256" x2="960" y2="456" stroke="#222538" stroke-width="6"/>
+        <!-- 옥상 콘크리트 바닥 -->
+        <rect y="446" width="1200" height="254" fill="url(#rt-floor)"/>
+        <!-- 왼쪽 계단실 철문과 번지는 균열 빛 -->
+        <rect x="64" y="182" width="164" height="278" fill="#3a3d52" stroke="#1f2130" stroke-width="6"/>
+        <rect x="98" y="246" width="96" height="214" fill="#232536" stroke="#ffe194" stroke-width="2.5" class="glow-pulse"/>
+        <!-- 흩날리는 검은·흰 종이 파편 -->
+        <polygon points="480,178 516,168 504,202" fill="#fffaf0" opacity="0.88" class="petal-drift"/>
+        <polygon points="760,214 794,204 786,238" fill="#201d2e" opacity="0.78" class="petal-drift" style="animation-delay:-1.8s"/>
+        <polygon points="620,142 648,136 642,162" fill="#ffe899" opacity="0.85" class="float-a"/>`;
+    } else if (sceneKey === 'broadcast_room') {
+      html = `
+        <defs>
+          <linearGradient id="br-bg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#181529"/>
+            <stop offset="68%" stop-color="#2b213b"/>
+            <stop offset="100%" stop-color="#161424"/>
+          </linearGradient>
+          <radialGradient id="br-onair" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(255,90,120,0.68)"/>
+            <stop offset="100%" stop-color="rgba(255,90,120,0)"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#br-bg)"/>
+        <!-- 방음 부스 유리창 -->
+        <rect x="128" y="138" width="944" height="264" rx="10" fill="#14182e" stroke="#474263" stroke-width="10"/>
+        <line x1="600" y1="138" x2="600" y2="402" stroke="#474263" stroke-width="8"/>
+        <!-- ON AIR 사인 -->
+        <circle cx="600" cy="86" r="108" fill="url(#br-onair)" class="aura-breath"/>
+        <rect x="510" y="54" width="180" height="58" rx="10" fill="#4f1222" stroke="#ff7a98" stroke-width="4"/>
+        <text x="600" y="92" text-anchor="middle" fill="#ffe6ec" font-size="28" font-weight="800" letter-spacing="0.1em" class="glow-pulse">ON AIR</text>
+        <!-- 좌우 흡음재 패널 -->
+        <rect x="28" y="148" width="76" height="240" rx="6" fill="#2c243d" stroke="#181324" stroke-width="4"/>
+        <rect x="1096" y="148" width="76" height="240" rx="6" fill="#2c243d" stroke="#181324" stroke-width="4"/>
+        <!-- 믹서 콘솔 데스크 & 이퀄라이저 LED -->
+        <rect x="0" y="426" width="1200" height="274" fill="#1e1a2d"/>
+        <polygon points="180,432 1020,432 1120,548 80,548" fill="#2e2b42" stroke="#534d70" stroke-width="4"/>
+        <rect x="330" y="458" width="540" height="54" rx="6" fill="#141321" stroke="#474263" stroke-width="2"/>
+        <rect x="360" y="476" width="16" height="24" rx="2" fill="#5ce1b8" class="glow-pulse"/>
+        <rect x="392" y="468" width="16" height="32" rx="2" fill="#ffe8a3"/>
+        <rect x="424" y="482" width="16" height="18" rx="2" fill="#ff7a98"/>
+        <rect x="456" y="466" width="16" height="34" rx="2" fill="#67b7ff" class="glow-pulse"/>
+        <rect x="720" y="470" width="16" height="30" rx="2" fill="#ffe8a3" class="glow-pulse"/>
+        <rect x="752" y="480" width="16" height="20" rx="2" fill="#5ce1b8"/>
+        <rect x="784" y="466" width="16" height="34" rx="2" fill="#ff7a98"/>
+        <rect x="816" y="476" width="16" height="24" rx="2" fill="#67b7ff"/>`;
+    } else if (sceneKey === 'silence_canyon') {
+      let stars = '';
+      for (let i = 0; i < 24; i++) {
+        stars += `<circle cx="${60 + (i * 93) % 1080}" cy="${24 + (i * 47) % 190}" r="${1.2 + (i % 3) * 0.8}" fill="${i % 3 ? '#d8e8ff' : '#ffe8b8'}" class="twinkle" style="animation-delay:${(i * 0.2).toFixed(2)}s"/>`;
+      }
+      html = `
+        <defs>
+          <linearGradient id="sc-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0e0c24"/>
+            <stop offset="56%" stop-color="#29214f"/>
+            <stop offset="100%" stop-color="#5d4c7a"/>
+          </linearGradient>
+          <radialGradient id="sc-mist" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(180,214,255,0.38)"/>
+            <stop offset="100%" stop-color="rgba(20,18,42,0)"/>
+          </radialGradient>
+        </defs>
+        <rect width="1200" height="700" fill="url(#sc-sky)"/>
+        ${stars}
+        <!-- 중앙 회색 석문 & 안개 빛 -->
+        <ellipse cx="600" cy="366" rx="220" ry="184" fill="url(#sc-mist)" class="aura-breath"/>
+        <path d="M466,466 L466,262 Q600,152 734,262 L734,466" fill="#181a2c" stroke="#7d849e" stroke-width="14"/>
+        <line x1="600" y1="208" x2="600" y2="466" stroke="rgba(200,224,255,0.35)" stroke-width="4"/>
+        <!-- 양옆 우뚝 솟은 무음의 협곡 절벽 -->
+        <polygon points="0,0 326,0 448,468 0,468" fill="#1a182e" stroke="#454166" stroke-width="4"/>
+        <polygon points="1200,0 874,0 752,468 1200,468" fill="#1a182e" stroke="#454166" stroke-width="4"/>
+        <polygon points="0,120 210,168 320,468 0,468" fill="#121121"/>
+        <polygon points="1200,120 990,168 880,468 1200,468" fill="#121121"/>
+        <!-- 바닥 돌길과 흩날리는 하얀 악보 조각 -->
+        <rect y="460" width="1200" height="240" fill="#161526"/>
+        <polygon points="480,460 720,460 980,700 220,700" fill="#25243b"/>
+        <path d="M290,260 Q312,246 332,262 L322,282 Q302,268 282,280 Z" fill="#f0f4ff" opacity="0.72" class="petal-drift"/>
+        <path d="M880,296 Q900,282 918,298 L908,318 Q890,306 870,316 Z" fill="#dce8ff" opacity="0.68" class="petal-drift" style="animation-delay:-2.3s"/>
+        <path d="M510,180 Q528,168 544,182 L536,198 Q518,188 502,198 Z" fill="#fffaf0" opacity="0.6" class="float-a"/>`;
     }
 
     if (bossKey) html += renderBossSVG(bossKey);
@@ -3554,6 +4060,7 @@
       canvas.height = Math.round(h * dpr);
     }
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const scale = Math.min(w / WALK_WORLD_W, h / WALK_WORLD_H);
     const ox = (w - WALK_WORLD_W * scale) * 0.5;
@@ -4229,18 +4736,33 @@
      8. 턴제 문장 전투 (무색의 포식자 & 대공백의 수호자)
      ========================================================= */
   function startBattle(bossKey) {
-    const isBoss2 = bossKey === 'boss2';
+    const meta = {
+      boss1: { name: '무색의 포식자', subLabel: '', collapse: 0, mission: '[각주 고정] 문장을 선택해 공백을 채워라' },
+      boss2: { name: '대공백의 수호자', subLabel: '시계탑 붕괴 진행도', collapse: 68, mission: '[전집 봉인]으로 대공백의 수호자를 묶어라' },
+      boss4: { name: '가사 없는 지휘자 (분신체)', subLabel: '음악실 무음화 진행도', collapse: 46, mission: '[삼중 서사 공명]으로 음악실의 소리를 되찾아라' },
+      boss5: { name: '잡음의 아나운서', subLabel: '방송실 무음화 진행도', collapse: 54, mission: '[밑줄 강조] × [현실 각주]로 노이즈를 부숴라' },
+      boss6: { name: '침묵의 문지기', subLabel: '협곡 절대 정적 압력', collapse: 82, mission: '[사중 서사 공명]으로 마지막 악보를 회수하라' }
+    };
+    const cfg = meta[bossKey] || meta.boss1;
     battleState = {
       key: bossKey,
-      name: isBoss2 ? '대공백의 수호자' : '무색의 포식자',
+      name: cfg.name,
       hp: 100,
       maxHp: 100,
-      collapse: 68,
-      turn: 0
+      collapse: cfg.collapse,
+      turn: 0,
+      busy: false
     };
     document.getElementById('bossTitle').textContent = battleState.name;
-    document.getElementById('bossSubWrap').style.display = isBoss2 ? 'block' : 'none';
-    showMission(isBoss2 ? '[전집 봉인]으로 대공백의 수호자를 묶어라' : '[각주 고정] 문장을 선택해 공백을 채워라');
+    const subWrap = document.getElementById('bossSubWrap');
+    const subLabel = document.getElementById('bossSubLabel');
+    if (cfg.subLabel) {
+      subWrap.style.display = 'block';
+      if (subLabel) subLabel.textContent = cfg.subLabel;
+    } else {
+      subWrap.style.display = 'none';
+    }
+    showMission(cfg.mission);
     updateBattleHUD();
     renderBattleChoices();
     document.getElementById('battleOverlay').classList.add('show');
@@ -4258,50 +4780,110 @@
   function renderBattleChoices() {
     const wrap = document.getElementById('battleChoices');
     wrap.innerHTML = '';
-    const isBoss2 = battleState.key === 'boss2';
-    const steps = isBoss2
-      ? [
-          {
-            label: '“먼저 떨어진 빗방울이 나중 걸 잡아먹고 빨라졌다.” [메모 소환]',
-            dmg: 35,
-            cost: 8,
-            collapse: 40,
-            msg: '사소한 문장들이 톱니바퀴를 휘감으며 대공백을 붙잡기 시작했다!',
-            note: '먼저 떨어진 빗방울이 나중 걸 잡아먹고 빨라졌다.'
-          },
-          {
-            label: '“쓸모없는 문장은 없어. 내가 아직 안 읽었을 뿐이지.” [전집 봉인]',
-            dmg: 35,
-            cost: 8,
-            collapse: 16,
-            msg: '수천 개의 기록이 은하수처럼 쏟아지며 백지 거인을 결박했다!',
-            note: '쓸모없는 문장은 없어. 내가 아직 안 읽었을 뿐이지.'
-          },
-          {
-            label: '“지우개 가루가 책상 끝에서 은하수처럼 뭉쳤다.” [삼중 서사 공명]',
-            dmg: 40,
-            cost: 9,
-            collapse: 0,
-            msg: '루나와 카이의 마력이 맞물리며 삼중 서사 공명이 폭발했다!',
-            note: '지우개 가루가 책상 끝에서 은하수처럼 뭉쳤다.'
-          }
-        ]
-      : [
-          {
-            label: '“작은 참새가 젖은 깃털을 털고 다시 날아올랐다.” [각주 고정 · 10 MP]',
-            dmg: 55,
-            cost: 10,
-            msg: '금빛 활자가 사슬처럼 뻗어 나가 검은 촉수를 단단히 묶었다! (채도 복원 +24)',
-            note: '작은 참새가 젖은 깃털을 털고 다시 날아올랐다.'
-          },
-          {
-            label: '“빛은 언제나 가장 어두운 줄 끝에서 번진다.” [이중 서사 공명 · 5 MP]',
-            dmg: 55,
-            cost: 5,
-            msg: '루나의 붉은 마법진과 공명하며 백색 파동이 무색의 포식자를 정화했다!',
-            note: '빛은 언제나 가장 어두운 줄 끝에서 번진다.'
-          }
-        ];
+    const stepMap = {
+      boss2: [
+        {
+          label: '“먼저 떨어진 빗방울이 나중 걸 잡아먹고 빨라졌다.” [메모 소환]',
+          dmg: 35,
+          cost: 8,
+          collapse: 40,
+          msg: '사소한 문장들이 톱니바퀴를 휘감으며 대공백을 붙잡기 시작했다!',
+          note: '먼저 떨어진 빗방울이 나중 걸 잡아먹고 빨라졌다.'
+        },
+        {
+          label: '“쓸모없는 문장은 없어. 내가 아직 안 읽었을 뿐이지.” [전집 봉인]',
+          dmg: 35,
+          cost: 8,
+          collapse: 16,
+          msg: '수천 개의 기록이 은하수처럼 쏟아지며 백지 거인을 결박했다!',
+          note: '쓸모없는 문장은 없어. 내가 아직 안 읽었을 뿐이지.'
+        },
+        {
+          label: '“지우개 가루가 책상 끝에서 은하수처럼 뭉쳤다.” [삼중 서사 공명]',
+          dmg: 40,
+          cost: 9,
+          collapse: 0,
+          msg: '루나와 카이의 마력이 맞물리며 삼중 서사 공명이 폭발했다!',
+          note: '지우개 가루가 책상 끝에서 은하수처럼 뭉쳤다.'
+        }
+      ],
+      boss4: [
+        {
+          label: '“딩— 동— 댕— 동!” 마지막 종소리 찍어 누르기 [선율 각주]',
+          dmg: 48,
+          cost: 12,
+          collapse: 24,
+          msg: '끝내지 못했던 네 번째 종소리가 은빛 파동이 되어 회색 망토를 흔들었다!'
+        },
+        {
+          label: '“비가 그친 뒤에도, 우리의 목소리는 지워지지 않는다.” [삼중 서사 공명]',
+          dmg: 56,
+          cost: 10,
+          collapse: 0,
+          msg: '카이의 [삭제 선]과 루나의 오선지가 겹치며 분신체가 하얀 음표로 흩어졌다!',
+          note: '비가 그친 뒤에도, 우리의 목소리는 지워지지 않는다.'
+        }
+      ],
+      boss5: [
+        {
+          label: '진혁 [밑줄 강조] × [현실 각주] 연계 준비!',
+          dmg: 46,
+          cost: 10,
+          collapse: 26,
+          msg: '노란 형광펜 줄이 지휘봉 끝에 휘감기며 문장의 위력이 150%로 증폭되었다!',
+          apply: (g) => { if (g.jinhyukLv > 0) g.jinhyukMp = Math.max(0, g.jinhyukMp - 8); }
+        },
+        {
+          label: '“지워진 방송 끝에도, 우리가 떠들던 쉬는 시간은 반드시 돌아온다.”',
+          dmg: 58,
+          cost: 14,
+          collapse: 0,
+          msg: 'ON AIR 불빛이 따뜻한 금빛으로 바뀌며 잡음의 아나운서가 정화되었다!',
+          note: '지워진 방송 끝에도, 우리가 떠들던 쉬는 시간은 반드시 돌아온다.'
+        }
+      ],
+      boss6: [
+        {
+          label: '진혁 패시브 [핵심 요약] + 두 줄 [밑줄 강조 ×2] 발동!',
+          dmg: 36,
+          cost: 10,
+          collapse: 52,
+          msg: '노란빛과 붉은빛 두 줄의 강조선이 지휘봉을 감싸며 눈부신 기둥이 솟구쳤다!',
+          apply: (g) => { if (g.jinhyukLv > 0) g.jinhyukMp = Math.max(0, g.jinhyukMp - 12); }
+        },
+        {
+          label: '루나 [사서의 잔향] + 카이 [삭제 선] 협곡 장막 가르기!',
+          dmg: 34,
+          cost: 12,
+          collapse: 22,
+          msg: '검은 [삭제 선]이 무음의 장막을 가르고 금빛 오선지가 틈을 메웠다!'
+        },
+        {
+          label: '“지워진 밤의 끝에서도, 우리가 함께 부른 이름은 결코 사라지지 않는다.” [사중 서사 공명]',
+          dmg: 40,
+          cost: 14,
+          collapse: 0,
+          msg: '침묵의 문지기가 수천 장의 은빛 악보 조각으로 부서지며 마지막 악보가 떠올랐다!',
+          note: '지워진 밤의 끝에서도, 우리가 함께 부른 이름은 결코 사라지지 않는다.'
+        }
+      ]
+    };
+    const steps = stepMap[battleState.key] || [
+      {
+        label: '“작은 참새가 젖은 깃털을 털고 다시 날아올랐다.” [각주 고정 · 10 MP]',
+        dmg: 55,
+        cost: 10,
+        msg: '금빛 활자가 사슬처럼 뻗어 나가 검은 촉수를 단단히 묶었다! (채도 복원 +24)',
+        note: '작은 참새가 젖은 깃털을 털고 다시 날아올랐다.'
+      },
+      {
+        label: '“빛은 언제나 가장 어두운 줄 끝에서 번진다.” [이중 서사 공명 · 5 MP]',
+        dmg: 55,
+        cost: 5,
+        msg: '루나의 붉은 마법진과 공명하며 백색 파동이 무색의 포식자를 정화했다!',
+        note: '빛은 언제나 가장 어두운 줄 끝에서 번진다.'
+      }
+    ];
 
     const step = steps[battleState.turn];
     if (!step) { finishBattle(); return; }
@@ -4310,9 +4892,11 @@
     b.className = 'choice-btn btn-gold';
     b.textContent = step.label;
     b.onclick = () => {
+      if (!battleState || battleState.busy) return;
       audio.sfxSlash();
       triggerShake();
       G.mp = Math.max(0, G.mp - step.cost);
+      if (typeof step.apply === 'function') step.apply(G);
       if (step.note && !G.notes.includes(step.note)) G.notes.push(step.note);
       battleState.hp = Math.max(0, battleState.hp - step.dmg);
       if (step.collapse !== undefined) battleState.collapse = step.collapse;
@@ -4322,6 +4906,8 @@
       document.getElementById('vnText').textContent = step.msg;
       toast(step.msg);
       if (battleState.hp <= 0 || battleState.turn >= steps.length) {
+        battleState.busy = true;
+        b.disabled = true;
         setTimeout(finishBattle, 420);
       } else {
         renderBattleChoices();
@@ -4391,8 +4977,9 @@
 
     const lanes = [...document.querySelectorAll('.rhythm-lane')];
     const spawnNote = () => {
-      if (!rhythmState || rhythmState.done) return;
+      if (!rhythmState || rhythmState.done || !lanes.length) return;
       const laneIdx = pattern[pIdx % pattern.length];
+      if (!lanes[laneIdx]) return;
       pIdx++;
       const el = document.createElement('div');
       el.className = 'fall-note';
@@ -4413,7 +5000,7 @@
           rhythmState.spawnAcc -= 0.72;
           spawnNote();
         }
-        const laneH = lanes[0].getBoundingClientRect().height || 170;
+        const laneH = (lanes[0] && lanes[0].getBoundingClientRect().height) || 170;
         const judgeY = laneH - 42;
         rhythmState.notes = rhythmState.notes.filter(n => {
           n.y += 128 * dt;
@@ -4725,6 +5312,15 @@
       <div class="chip-row">${G.skills.length ? G.skills.map(s => `<span class="chip">${escapeHtml(s)}</span>`).join('') : '<span class="chip">없음</span>'}</div>
       <div style="font-size:12px; color:#f0c869; font-weight:800; margin-top:12px;">보유 아이템</div>
       <div class="chip-row">${G.items.length ? G.items.map(i => `<span class="chip">${escapeHtml(i)}</span>`).join('') : '<span class="chip">없음</span>'}</div>
+      ${G.jinhyukLv > 0 ? `
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid rgba(240,200,105,0.28);">
+        <div style="font-size:12px; color:#ffe8a3; font-weight:800; margin-bottom:8px;">동행 동료 · 진혁 (보조 서기)</div>
+        <div class="sys-grid" style="margin-bottom:8px;">
+          <div class="sys-cell"><div class="k">칭호</div><div class="v" style="color:#ffe8a3;">${escapeHtml(G.jinhyukTitle || '옆자리의 목격자')}</div></div>
+          <div class="sys-cell"><div class="k">레벨 / MP</div><div class="v">Lv.${G.jinhyukLv} · MP ${G.jinhyukMp}/${G.jinhyukMaxMp}</div></div>
+        </div>
+        <div class="chip-row">${G.jinhyukSkills.length ? G.jinhyukSkills.map(s => `<span class="chip" style="border-color:rgba(240,200,105,0.5); color:#fff4c4; background:rgba(240,200,105,0.14);">${escapeHtml(s)}</span>`).join('') : '<span class="chip">없음</span>'}</div>
+      </div>` : ''}
     `;
     document.getElementById('statusModal').classList.add('show');
   }
@@ -4769,11 +5365,12 @@
   function openEnding() {
     audio.unlock(); audio.sfxUnfold();
     document.getElementById('endingDesc').innerHTML =
-      `오르골 탑의 톱니바퀴가 다시 돌기 시작하며 루멘 마을의 색채와 노래가 되살아났습니다.<br/>` +
-      `${escapeHtml(josa(G.playerName, '의'))} 낡은 스프링 노트는 이제 누군가의 박자와 맞물려 멀리 퍼져 나가는 노래가 되었습니다.`;
+      `침묵의 문지기가 부서지고, [루멘의 합창 악보] 세 장이 하나로 맞물렸습니다.<br/>` +
+      `${escapeHtml(josa(G.playerName, '의'))} 낡은 스프링 노트와 루나·카이·진혁의 호흡이 이제 여명 마을 오르골 탑의 첫 번째 합창을 기다리고 있습니다.`;
     document.getElementById('endingStats').innerHTML = `
       <div class="k">최종 기록</div>
       <div class="v" style="margin-top:4px;">${escapeHtml(G.playerName)} · Lv.${G.lv} · MP ${G.maxMp} · 칭호 [${escapeHtml(G.title)}]</div>
+      ${G.jinhyukLv > 0 ? `<div style="font-size:12.5px; color:#ffe8a3; margin-top:4px;">동료 진혁 · Lv.${G.jinhyukLv} · MP ${G.jinhyukMaxMp} (${escapeHtml(G.jinhyukSkills.join(', '))})</div>` : ''}
       <div style="font-size:12.5px; color:#cfc8f0; margin-top:6px;">수집한 노트 문장: ${G.notes.length}개 · 아이템: ${escapeHtml(G.items.join(', ') || '없음')}</div>
     `;
     document.getElementById('endingModal').classList.add('show');
@@ -4894,8 +5491,9 @@
     if (!walkState || walkState.completed) return;
     audio.unlock();
     const rect = walkCanvasEl.getBoundingClientRect();
-    const wx = (e.clientX - rect.left - walkState.view.ox) / walkState.view.scale;
-    const wy = (e.clientY - rect.top - walkState.view.oy) / walkState.view.scale;
+    const scale = walkState.view.scale || 1;
+    const wx = (e.clientX - rect.left - walkState.view.ox) / scale;
+    const wy = (e.clientY - rect.top - walkState.view.oy) / scale;
     const d = walkState.door;
     const clickedDoor = (wx >= d.x - d.w / 2 - 22 && wx <= d.x + d.w / 2 + 22 && wy >= d.y - d.h - 24 && wy <= d.y + 38);
     if (clickedDoor) {
